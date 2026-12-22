@@ -11,7 +11,7 @@
     "Each run starts a Python process and loads rate.py; do not count on any form above finishing inside Claude Code's 300 ms debounce. Claude Code cancels a run that is still going when the next update arrives, so during a burst of updates it shows the run that finishes after the burst.",
     "refreshInterval 60 keeps the minute countdowns current while you are idle. Claude Code already re-runs the command when a warm cache reaches expires_at and when a limit window reaches resets_at (code.claude.com/docs/en/statusline, read 2026-11-03).",
     "An installed copy keeps the rates it shipped with, and so does an install.sh --install snapshot: upgrade claude-rate after a price change or the dollar figure goes stale. Every dollar it computes is a list-price estimate; on a Pro, Max or Ultra plan it is API-equivalent value, not your bill.",
-    "Set NO_COLOR=1 to turn the ANSI colours off. To check it by hand, pipe a payload in: echo '{\"model\":{\"id\":\"claude-opus-5-5\",\"display_name\":\"Opus\"}}' | claude-rate --statusline"
+    "Set NO_COLOR=1 to turn the ANSI colours off. To check it by hand, pipe a payload in: echo '{\"model\":{\"id\":\"claude-opus-5-6\",\"display_name\":\"Opus\"}}' | claude-rate --statusline"
   ],
 
   "statusLine": {

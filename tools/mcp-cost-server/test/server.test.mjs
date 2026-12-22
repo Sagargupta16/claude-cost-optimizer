@@ -37,7 +37,7 @@ describe("tools/list", () => {
 });
 
 describe("session_estimate", () => {
-  it("bills a 30-turn Opus 5.5 session the way Claude Code caches it", async () => {
+  it("bills a 30-turn Opus 5.6 session the way Claude Code caches it", async () => {
     // Turn t (1-based) sends 3,500 + 1,500(t-1) tokens. Turn 1 writes it all at
     // $5 (1.25 x $4); later turns read the previous prompt at $0.20 and write
     // 1,500 at $5; 500 output tokens a turn at $20.

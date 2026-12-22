@@ -51,10 +51,10 @@ case "$TOOL" in
     ;;
 esac
 
-# Per-model rates in dollars per 1M tokens (verified 2026-10-09).
+# Per-model rates in dollars per 1M tokens (verified 2026-12-22).
 # Hook input carries no model, so this reads COST_LOGGER_MODEL (this script's
 # own override), then ANTHROPIC_MODEL, then defaults to the "opus" alias
-# (Opus 5.5); unrecognized model strings fall through to the legacy Opus rate.
+# (Opus 5.6); unrecognized model strings fall through to the legacy Opus rate.
 MODEL="${COST_LOGGER_MODEL:-${ANTHROPIC_MODEL:-opus}}"
 case "$MODEL" in
   *haiku-4-5*|*haiku-4.5*)
@@ -74,7 +74,7 @@ case "$MODEL" in
     RATE_OUTPUT=15
     ;;
   *sonnet*)
-    # Sonnet 5.5 and Sonnet 5 are both $2/$10 (Sonnet 5's rate is permanent).
+    # Sonnet 5.6, 5.5 and 5 are all $2/$10 (Sonnet 5's rate is permanent).
     RATE_INPUT=2
     RATE_OUTPUT=10
     ;;
@@ -89,9 +89,9 @@ case "$MODEL" in
     RATE_INPUT=10
     RATE_OUTPUT=50
     ;;
-  opus|opus\[*\]|*opus-5-5*|*opus-5.5*|*opus5.5*|*opus5-5*)
-    # Opus 5.5 is $4/$20, 20% below Opus 5. Must match before the generic Opus
-    # branch below, because "opus-5" is a substring of "opus-5-5".
+  opus|opus\[*\]|*opus-5-6*|*opus-5.6*|*opus5.6*|*opus5-6*|*opus-5-5*|*opus-5.5*|*opus5.5*|*opus5-5*)
+    # Opus 5.6 and 5.5 are $4/$20, 20% below Opus 5. Must match before the generic
+    # Opus branch below, because "opus-5" is a substring of "opus-5-6".
     RATE_INPUT=4
     RATE_OUTPUT=20
     ;;
@@ -102,8 +102,8 @@ case "$MODEL" in
     ;;
 esac
 
-# Log the estimate. Opus 5.5 runs adaptive thinking always on (Opus 5 turns it
-# on by default) and bills reasoning tokens as output, so real output cost can
+# Log the estimate. Opus 5.6 and 5.5 run adaptive thinking always on (Opus 5 turns
+# it on by default) and bill reasoning tokens as output, so real output cost can
 # exceed this estimate.
 COST=$(echo "scale=4; ($EST_INPUT * $RATE_INPUT + $EST_OUTPUT * $RATE_OUTPUT) / 1000000" | bc 2>/dev/null || echo "0.01")
 echo "$(date +%H:%M:%S) $TOOL input:~${EST_INPUT} output:~${EST_OUTPUT} ~\$${COST}" >> "$SESSION_LOG"

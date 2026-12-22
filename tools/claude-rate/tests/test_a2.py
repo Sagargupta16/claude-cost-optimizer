@@ -424,6 +424,9 @@ class WhatIfMath(unittest.TestCase):
         self.assertEqual(
             rate._a2_model_keys("haiku,Sonnet-5.5"), ["haiku-5-5", "sonnet-5-5"]
         )
+        self.assertEqual(
+            rate._a2_model_keys("opus,sonnet,Opus-5.6"), ["opus-5-6", "sonnet-5-6"]
+        )
         with self.assertRaises(argparse.ArgumentTypeError) as caught:
             rate._a2_model_keys("gpt-5")
         self.assertIn("haiku-5-5", str(caught.exception))

@@ -35,6 +35,8 @@ CONTROL_TEXT = "Answer concisely."
 # rate.py MODELS key -> the id passed to `claude --model` on the Anthropic API.
 # On Bedrock or Google Cloud pass --model-id KEY=ID with that platform's id.
 MODEL_IDS = {
+    "opus-5-6": "claude-opus-5-6",
+    "sonnet-5-6": "claude-sonnet-5-6",
     "opus-5-5": "claude-opus-5-5",
     "sonnet-5-5": "claude-sonnet-5-5",
     "haiku-5-5": "claude-haiku-5-5",

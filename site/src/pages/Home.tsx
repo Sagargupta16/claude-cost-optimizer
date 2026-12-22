@@ -94,7 +94,7 @@ const levers = [
   {
     title: 'Prompt caching',
     savings: '95% off',
-    description: 'Cache hits bill at 0.05x input on Opus 5.5 and Sonnet 5.5 (0.1x on most other models). Automatic in Claude Code -- keep the prefix stable; a subscription main conversation keeps a 1-hour cache, an API key 5 minutes.',
+    description: 'Cache hits bill at 0.05x input on Opus 5.6 and Sonnet 5.6 (0.1x on most other models). Automatic in Claude Code -- keep the prefix stable; a subscription main conversation keeps a 1-hour cache, an API key 5 minutes.',
     source: 'Anthropic',
     link: 'https://platform.claude.com/docs/en/build-with-claude/prompt-caching',
   },
@@ -108,7 +108,7 @@ const levers = [
   {
     title: 'Model routing',
     savings: '40x',
-    description: "Haiku 5.5 costs 1/40 of Opus 5.5 per token while the prompt stays under 100K tokens. Anthropic measured it at about 1/20 of Opus 5.5's cost per correct GPQA Diamond answer (85% vs 91% accuracy).",
+    description: "Haiku 5.5 costs 1/40 of Opus 5.6 per token while the prompt stays under 100K tokens. Anthropic measured it at about 1/20 of Opus 5.5's cost per correct GPQA Diamond answer (85% vs 91% accuracy).",
     source: 'Anthropic',
     link: COST_GUIDE,
   },
@@ -233,8 +233,8 @@ function Hero() {
           prompt caching, and efficient workflow patterns.
         </p>
         <p className={styles.subtitleFine}>
-          Every number here is sourced: cache reads at 5% of input on Opus 5.5
-          and Sonnet 5.5, Haiku 5.5 at 1/40 of Opus 5.5 per token, Batch at 50% off.
+          Every number here is sourced: cache reads at 5% of input on Opus 5.6
+          and Sonnet 5.6, Haiku 5.5 at 1/40 of Opus 5.6 per token, Batch at 50% off.
         </p>
 
         <InstallBox />

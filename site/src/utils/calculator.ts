@@ -52,7 +52,7 @@ export interface CalculatorInputs {
  * printed before they existed.
  */
 export const DEFAULT_INPUTS: CalculatorInputs = {
-  model: 'opus-5-5',
+  model: 'opus-5-6',
   turnsPerSession: 30,
   claudeMdLines: 100,
   sessionsPerDay: 3,
@@ -488,7 +488,7 @@ function generateRecommendations(
 
   if (!HAIKUS.has(inputs.model)) {
     recs.push({
-      text: `Delegate simple tasks (tests, docs, formatting) to Haiku 5.5 subagents -- $0.10/$0.50 per 1M while each prompt stays under 100K tokens, 20x below Sonnet 5.5`,
+      text: `Delegate simple tasks (tests, docs, formatting) to Haiku 5.5 subagents -- $0.10/$0.50 per 1M while each prompt stays under 100K tokens, 20x below Sonnet 5.6`,
       impact: 30,
     })
   }
@@ -568,8 +568,8 @@ function modelRecommendations(inputs: CalculatorInputs): { text: string; impact:
   // Ratios are computed from MODELS, never hardcoded: the Opus flagship price
   // moved on 2026-09-22, and every literal "60%" in this file went stale with it.
   const model = MODELS[inputs.model]
-  const opusFlagship = MODELS['opus-5-5']
-  const sonnetFlagship = MODELS['sonnet-5-5']
+  const opusFlagship = MODELS['opus-5-6']
+  const sonnetFlagship = MODELS['sonnet-5-6']
 
   const isFableTier =
     inputs.model === 'fable-5-2' ||
@@ -581,7 +581,7 @@ function modelRecommendations(inputs: CalculatorInputs): { text: string; impact:
   if (isFableTier) {
     const ratio = (model.inputPer1M / opusFlagship.inputPer1M).toFixed(1).replace(/\.0$/, '')
     recs.push({
-      text: `Fable-tier costs ${ratio}x Opus 5.5 ($${model.inputPer1M}/$${model.outputPer1M} vs $${opusFlagship.inputPer1M}/$${opusFlagship.outputPer1M}). Reserve it for the hardest reasoning and route routine work to Opus 5.5 or Sonnet 5.5 -- saves ${pctBelow(opusFlagship.inputPer1M, model.inputPer1M)}%+ on those turns`,
+      text: `Fable-tier costs ${ratio}x Opus 5.6 ($${model.inputPer1M}/$${model.outputPer1M} vs $${opusFlagship.inputPer1M}/$${opusFlagship.outputPer1M}). Reserve it for the hardest reasoning and route routine work to Opus 5.6 or Sonnet 5.6 -- saves ${pctBelow(opusFlagship.inputPer1M, model.inputPer1M)}%+ on those turns`,
       impact: 50,
     })
   }
@@ -603,6 +603,7 @@ function modelRecommendations(inputs: CalculatorInputs): { text: string; impact:
   }
 
   const isOpusTier =
+    inputs.model === 'opus-5-6' ||
     inputs.model === 'opus-5-5' ||
     inputs.model === 'opus-5' ||
     inputs.model === 'opus-4-8' ||
@@ -610,13 +611,14 @@ function modelRecommendations(inputs: CalculatorInputs): { text: string; impact:
     inputs.model === 'opus-4-6'
   if (isOpusTier && !inputs.fastMode) {
     recs.push({
-      text: `Consider Sonnet 5.5 for routine development -- ${pctBelow(sonnetFlagship.inputPer1M, model.inputPer1M)}% cheaper ($${sonnetFlagship.inputPer1M}/$${sonnetFlagship.outputPer1M} vs $${model.inputPer1M}/$${model.outputPer1M}) with similar quality for most tasks`,
+      text: `Consider Sonnet 5.6 for routine development -- ${pctBelow(sonnetFlagship.inputPer1M, model.inputPer1M)}% cheaper ($${sonnetFlagship.inputPer1M}/$${sonnetFlagship.outputPer1M} vs $${model.inputPer1M}/$${model.outputPer1M}) with similar quality for most tasks`,
       impact: pctBelow(sonnetFlagship.inputPer1M, model.inputPer1M),
     })
   }
 
-  // Every legacy Opus snapshot is on $5/$25; Opus 5.5 is $4/$20 with a 0.05x cache
-  // read, so upgrading is a price cut on both input and every cached turn.
+  // Every legacy Opus before 5.5 is on $5/$25; Opus 5.6 is $4/$20 with a 0.05x cache
+  // read, so upgrading is a price cut on both input and every cached turn. Opus 5.5
+  // costs the same as 5.6, so it gets no price-cut line.
   const legacyOpus =
     inputs.model === 'opus-5' ||
     inputs.model === 'opus-4-8' ||
@@ -628,7 +630,7 @@ function modelRecommendations(inputs: CalculatorInputs): { text: string; impact:
         ? `, and its minimum cacheable prompt is ${opusFlagship.minCacheTokens} tokens instead of ${model.minCacheTokens.toLocaleString()}`
         : ''
     recs.push({
-      text: `Migrate to Opus 5.5 -- ${pctBelow(opusFlagship.inputPer1M, model.inputPer1M)}% cheaper ($${opusFlagship.inputPer1M}/$${opusFlagship.outputPer1M} vs $${model.inputPer1M}/$${model.outputPer1M}), cache reads drop from $${model.cacheHitPer1M.toFixed(2)} to $${opusFlagship.cacheHitPer1M.toFixed(2)} per 1M${cacheFloorNote}. Check first: thinking cannot be disabled and forced tool_choice returns 400`,
+      text: `Migrate to Opus 5.6 -- ${pctBelow(opusFlagship.inputPer1M, model.inputPer1M)}% cheaper ($${opusFlagship.inputPer1M}/$${opusFlagship.outputPer1M} vs $${model.inputPer1M}/$${model.outputPer1M}), cache reads drop from $${model.cacheHitPer1M.toFixed(2)} to $${opusFlagship.cacheHitPer1M.toFixed(2)} per 1M${cacheFloorNote}. Check first: thinking cannot be disabled and forced tool_choice returns 400`,
       impact: 30,
     })
   }
@@ -640,16 +642,16 @@ function modelRecommendations(inputs: CalculatorInputs): { text: string; impact:
     })
   }
 
-  if (inputs.model === 'opus-5-5') {
+  if (inputs.model === 'opus-5-6' || inputs.model === 'opus-5-5') {
     recs.push({
-      text: `On Opus 5.5 thinking cannot be turned off -- effort is the only dial. It defaults to medium; set effort low for routine turns, since reasoning tokens bill as output at $${model.outputPer1M}/1M`,
+      text: `On ${model.name} thinking cannot be turned off -- effort is the only dial. It defaults to medium; set effort low for routine turns, since reasoning tokens bill as output at $${model.outputPer1M}/1M`,
       impact: 15,
     })
   }
 
   if (model.minCacheTokens >= 4096) {
     recs.push({
-      text: `${model.name} needs ${model.minCacheTokens.toLocaleString()}+ tokens before a prompt caches at all. Below that you pay full input price every turn -- Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.2 cache from 512 tokens`,
+      text: `${model.name} needs ${model.minCacheTokens.toLocaleString()}+ tokens before a prompt caches at all. Below that you pay full input price every turn -- Opus 5.6, Sonnet 5.6, Haiku 5.5 and Fable 5.2 cache from 512 tokens`,
       impact: 12,
     })
   }
@@ -685,7 +687,7 @@ function promptTierRecommendation(inputs: CalculatorInputs, layers: readonly Tur
   }
 }
 
-// Sonnet 5.5 is the same $2/$10 as Sonnet 5 (with half its cache-read price) and a
+// Sonnet 5.6 is the same $2/$10 as Sonnet 5 (with half its cache-read price) and a
 // third below Sonnet 4.6 / 4.5's $3/$15, with a 512-token cache floor, so moving up
 // is always a price cut.
 const LEGACY_SONNETS: ReadonlySet<ModelId> = new Set<ModelId>(['sonnet-5', 'sonnet', 'sonnet-4-5'])
@@ -693,7 +695,7 @@ const LEGACY_SONNETS: ReadonlySet<ModelId> = new Set<ModelId>(['sonnet-5', 'sonn
 function legacySonnetRecommendation(id: ModelId): { text: string; impact: number } | null {
   if (!LEGACY_SONNETS.has(id)) return null
   const model = MODELS[id]
-  const target = MODELS['sonnet-5-5']
+  const target = MODELS['sonnet-5-6']
   const saving = pctBelow(target.inputPer1M, model.inputPer1M)
   const cacheNote =
     target.cacheHitPer1M < model.cacheHitPer1M
@@ -704,7 +706,7 @@ function legacySonnetRecommendation(id: ModelId): { text: string; impact: number
       ? `${saving}% cheaper ($${target.inputPer1M}/$${target.outputPer1M} vs $${model.inputPer1M}/$${model.outputPer1M})${cacheNote}`
       : `the same $${target.inputPer1M}/$${target.outputPer1M}${cacheNote}`
   return {
-    text: `Migrate to Sonnet 5.5 -- ${price}, and prompts cache from ${target.minCacheTokens} tokens instead of ${model.minCacheTokens.toLocaleString()}. Check first: thinking {type:"disabled"} returns 400 (send between_tools) and forced tool_choice returns 400`,
+    text: `Migrate to Sonnet 5.6 -- ${price}, and prompts cache from ${target.minCacheTokens} tokens instead of ${model.minCacheTokens.toLocaleString()}. Check first: thinking cannot be turned off and forced tool_choice returns 400`,
     impact: saving > 0 ? 30 : 10,
   }
 }

@@ -8,8 +8,8 @@ maxTurns: 30
 # Notes from claude-cost-optimizer templates/agents (YAML comments; Claude Code ignores them).
 # Use this to move bounded edits off an Opus or Fable main conversation. Give it the files, the change
 #   and the command that proves it worked; it cannot ask you questions mid-run.
-# model: sonnet is Sonnet 5.5 on the Claude API. On Bedrock, Google Cloud and Foundry the sonnet
-#   alias still resolves to Sonnet 4.5, so pin ANTHROPIC_DEFAULT_SONNET_MODEL to a Sonnet 5.5 id there.
+# model: sonnet is Sonnet 5.6 from Claude Code v2.1.354. Mantle, gateways and some Bedrock regions can
+#   give an older Sonnet, so pin ANTHROPIC_DEFAULT_SONNET_MODEL to the id you want there.
 # maxTurns stops a runaway edit loop and returns what it has, marked partial (v2.1.246+). Claude can
 #   resume it to continue.
 # This agent keeps your CLAUDE.md files (no omitClaudeMd) because edits must follow the project's rules.

@@ -38,7 +38,7 @@ Turn 30 input: 100,000 tokens   (all of the above + 29 turns of history)
 
 Every token you can keep out of the input -- by trimming CLAUDE.md, ignoring irrelevant files, avoiding unnecessary file reads, and compacting history -- saves you money on *every subsequent turn*.
 
-The math is straightforward: remove 1,000 tokens of recurring input, and over a 30-turn session you send 30,000 fewer input tokens. Claude Code writes those tokens to the cache once (1.25x input) and reads them on the other 29 turns, so on Sonnet 4.6 the cut saves 1,000 x ($3.75 + 29 x $0.30) / 1M = $0.012 per session, $1.37 a month at 5 sessions a day for 22 days; on Opus 5.5 ($5 write, $0.20 read) it is $0.011 and $1.19 ([formula](01-understanding-costs.md#claudemd-cost-over-a-session)). Every pause longer than the cache TTL adds one more write of the whole prefix, so the cut is worth more on sessions with breaks. Each cut in this guide adds to that.
+The math is straightforward: remove 1,000 tokens of recurring input, and over a 30-turn session you send 30,000 fewer input tokens. Claude Code writes those tokens to the cache once (1.25x input) and reads them on the other 29 turns, so on Sonnet 4.6 the cut saves 1,000 x ($3.75 + 29 x $0.30) / 1M = $0.012 per session, $1.37 a month at 5 sessions a day for 22 days; on Opus 5.6 ($5 write, $0.20 read) it is $0.011 and $1.19 ([formula](01-understanding-costs.md#claudemd-cost-over-a-session)). Every pause longer than the cache TTL adds one more write of the whole prefix, so the cut is worth more on sessions with breaks. Each cut in this guide adds to that.
 
 ---
 
@@ -79,7 +79,7 @@ What this means in practice:
 
 Anthropic's target is under **200 lines** per CLAUDE.md file; this guide aims for about **150 lines** to leave headroom. Nothing that loads at launch is cut off past either number -- every extra line just costs tokens on every turn. Here is the cost breakdown by size:
 
-| CLAUDE.md Size | Tokens Per Turn | 30-Turn Session, Warm Cache (Sonnet 4.6) | 30-Turn Session, Warm Cache (Opus 5.5) | 30-Turn Session, No Cache (Sonnet 4.6) | Monthly, Warm Cache (Opus 5.5, 110 sessions) |
+| CLAUDE.md Size | Tokens Per Turn | 30-Turn Session, Warm Cache (Sonnet 4.6) | 30-Turn Session, Warm Cache (Opus 5.6) | 30-Turn Session, No Cache (Sonnet 4.6) | Monthly, Warm Cache (Opus 5.6, 110 sessions) |
 |:--------------:|:---------------:|:----------------------------------------:|:--------------------------------------:|:--------------------------------------:|:--------------------------------------------:|
 | 50 lines | ~500 | $0.0062 | $0.0054 | $0.045 | $0.59 |
 | 100 lines | ~1,000 | $0.012 | $0.011 | $0.09 | $1.19 |
@@ -87,11 +87,11 @@ Anthropic's target is under **200 lines** per CLAUDE.md file; this guide aims fo
 | 300 lines | ~3,000 | $0.037 | $0.032 | $0.27 | $3.56 |
 | 500 lines | ~5,000 | $0.062 | $0.054 | $0.45 | $5.94 |
 
-> Computed with Claude Code's prefix caching ([Guide 01 formula](01-understanding-costs.md#claudemd-cost-over-a-session)): the file is written to the cache once and read on the other 29 turns, so a session costs tokens x (write + 29 x read). Sonnet 4.6: $3.75 + 29 x $0.30 = $12.45 per 1M tokens; Opus 5.5: $5 + 29 x $0.20 = $10.80, which puts Opus 5.5 below Sonnet 4.6 here because its cache reads cost 0.05x. "No cache" is 30 x $3 = $90 per 1M, every turn at full input price. Each pause longer than the cache TTL adds one re-write: 5,000 tokens x $5/1M = $0.025 on Opus 5.5 for a 500-line file. Tokens per line are this repo's measured 10 (9.8 per line across its 15 CLAUDE.md files, pre-4.7 token basis; [Guide 01](01-understanding-costs.md#token-pricing)).
+> Computed with Claude Code's prefix caching ([Guide 01 formula](01-understanding-costs.md#claudemd-cost-over-a-session)): the file is written to the cache once and read on the other 29 turns, so a session costs tokens x (write + 29 x read). Sonnet 4.6: $3.75 + 29 x $0.30 = $12.45 per 1M tokens; Opus 5.6: $5 + 29 x $0.20 = $10.80, which puts Opus 5.6 below Sonnet 4.6 here because its cache reads cost 0.05x. "No cache" is 30 x $3 = $90 per 1M, every turn at full input price. Each pause longer than the cache TTL adds one re-write: 5,000 tokens x $5/1M = $0.025 on Opus 5.6 for a 500-line file. Tokens per line are this repo's measured 10 (9.8 per line across its 15 CLAUDE.md files, pre-4.7 token basis; [Guide 01](01-understanding-costs.md#token-pricing)).
 
-**On legacy Opus 5** ($6.25 write, $0.50 read) the warm-cache cost is 1.9x the Opus 5.5 column: a 500-line CLAUDE.md costs $5.94/month on Opus 5.5 and $11.41 on legacy Opus 5 across 110 sessions. **Opus 5.5 adds about 30% on top** because its tokenizer (the same one shipped with Opus 4.7 and used by every Opus since) produces more tokens for the same text ([Anthropic pricing page](https://platform.claude.com/docs/en/about-claude/pricing)).
+**On legacy Opus 5** ($6.25 write, $0.50 read) the warm-cache cost is 1.9x the Opus 5.6 column: a 500-line CLAUDE.md costs $5.94/month on Opus 5.6 and $11.41 on legacy Opus 5 across 110 sessions. **Opus 5.6 adds about 30% on top** because its tokenizer (the same one shipped with Opus 4.7 and used by every Opus since) produces more tokens for the same text ([Anthropic pricing page](https://platform.claude.com/docs/en/about-claude/pricing)).
 
-One caching caveat that depends on size: a `cache_control` block is silently ignored -- no error, no discount -- if the prefix it marks is shorter than the model's minimum cacheable prompt. That floor is **512 tokens on Opus 5.5, Opus 5, Sonnet 5.5 and Haiku 5.5**, down from 1,024 on Opus 4.8, 2,048 on Opus 4.7, and 4,096 on Opus 4.6. Sonnet 5 and Sonnet 4.6 sit at 1,024; legacy Haiku 4.5 at 4,096. Practical effect: a ~100-line CLAUDE.md (~1,000 tokens) that was too short to cache on Opus 4.8, Sonnet 5 or Haiku 4.5 does cache on Opus 5.5, Opus 5, Sonnet 5.5 and Haiku 5.5, while a 50-line one (~500 tokens) still caches on none of them.
+One caching caveat that depends on size: a `cache_control` block is silently ignored -- no error, no discount -- if the prefix it marks is shorter than the model's minimum cacheable prompt. That floor is **512 tokens on Opus 5.6, Opus 5.5, Opus 5, Sonnet 5.6, Sonnet 5.5 and Haiku 5.5**, down from 1,024 on Opus 4.8, 2,048 on Opus 4.7, and 4,096 on Opus 4.6. Sonnet 5 and Sonnet 4.6 sit at 1,024; legacy Haiku 4.5 at 4,096. Practical effect: a ~100-line CLAUDE.md (~1,000 tokens) that was too short to cache on Opus 4.8, Sonnet 5 or Haiku 4.5 does cache on Opus 5.6, 5.5 and 5, Sonnet 5.6 and 5.5, and Haiku 5.5, while a 50-line one (~500 tokens) still caches on none of them.
 
 ### What Belongs in CLAUDE.md
 
@@ -341,7 +341,7 @@ src/
 6. Post-deploy: verify monitoring dashboards
 ```
 
-**Token count: ~3,800 tokens per turn (380 lines x 10). Over 30 turns with prefix caching: ~$0.021 (Sonnet 5.5) / ~$0.041 (Opus 5.5)**
+**Token count: ~3,800 tokens per turn (380 lines x 10). Over 30 turns with prefix caching: ~$0.021 (Sonnet 5.6) / ~$0.041 (Opus 5.6)**
 
 ### After: 62 Lines (Optimized)
 
@@ -390,7 +390,7 @@ Auth: Passport.js + JWT | Search: Elasticsearch | Hosting: AWS ECS
 - Squash merge, 1+ review required
 ```
 
-**Token count: ~620 tokens per turn (62 lines x 10). Over 30 turns with prefix caching: ~$0.0033 (Sonnet 5.5) / ~$0.0067 (Opus 5.5)**
+**Token count: ~620 tokens per turn (62 lines x 10). Over 30 turns with prefix caching: ~$0.0033 (Sonnet 5.6) / ~$0.0067 (Opus 5.6)**
 
 ### What Was Cut and Why
 
@@ -413,11 +413,11 @@ Auth: Passport.js + JWT | Search: Elasticsearch | Hosting: AWS ECS
 |--------|:------:|:-----:|:-----------:|
 | Lines | 380 | 62 | **84% fewer** |
 | Tokens per turn | ~3,800 | ~620 | **84% fewer** |
-| 30-turn Sonnet 5.5 cost | $0.021 | $0.0033 | **$0.017 saved/session** |
-| 30-turn Opus 5.5 cost | $0.041 | $0.0067 | **$0.034 saved/session** |
-| Monthly Opus 5.5 cost (110 sessions) | $4.51 | $0.74 | **$3.78 saved/month** |
+| 30-turn Sonnet 5.6 cost | $0.021 | $0.0033 | **$0.017 saved/session** |
+| 30-turn Opus 5.6 cost | $0.041 | $0.0067 | **$0.034 saved/session** |
+| Monthly Opus 5.6 cost (110 sessions) | $4.51 | $0.74 | **$3.78 saved/month** |
 
-> Costs use Claude Code's prefix caching ([Guide 01](01-understanding-costs.md#key-formulas)) at this repo's measured 10 tokens per CLAUDE.md line: the file is written once at the 5-minute cache-write rate and read on the other 29 turns, tokens x (write + 29 x read): $2.50 + 29 x $0.10 = $5.40 per 1M on Sonnet 5.5, $5 + 29 x $0.20 = $10.80 on Opus 5.5. For example, 3,800 x $10.80 / 1M = $0.041.
+> Costs use Claude Code's prefix caching ([Guide 01](01-understanding-costs.md#key-formulas)) at this repo's measured 10 tokens per CLAUDE.md line: the file is written once at the 5-minute cache-write rate and read on the other 29 turns, tokens x (write + 29 x read): $2.50 + 29 x $0.10 = $5.40 per 1M on Sonnet 5.6, $5 + 29 x $0.20 = $10.80 on Opus 5.6. For example, 3,800 x $10.80 / 1M = $0.041.
 
 ---
 
@@ -497,7 +497,7 @@ Reading a 500-line file on turn 5 of a 30-turn session (Sonnet 4.6):
 = 5,000 tokens written to the cache once, then read on the 25 later turns
 = 5,000 x $3.75/1M + 125,000 x $0.30/1M
 = $0.019 + $0.038 = $0.056 with a warm cache
-  ($0.050 on Opus 5.5; $0.375 if all 125,000 re-reads billed at the uncached $3/1M)
+  ($0.050 on Opus 5.6; $0.375 if all 125,000 re-reads billed at the uncached $3/1M)
 ```
 
 Reading three large files carelessly can add more cost than your entire CLAUDE.md.
@@ -583,7 +583,7 @@ The LSP tool stays inactive until you install a code intelligence plugin for the
 
 ### File Read Cost Reference
 
-| File Size | Tokens | Cost to Add It (one cache write, Sonnet 4.6) | 30-Turn Carry Cost (Sonnet 4.6) | 30-Turn Carry Cost (Opus 5.5) |
+| File Size | Tokens | Cost to Add It (one cache write, Sonnet 4.6) | 30-Turn Carry Cost (Sonnet 4.6) | 30-Turn Carry Cost (Opus 5.6) |
 |:---------:|:------:|:--------------------------------------------:|:-------------------------------:|:-----------------------------:|
 | 50 lines | ~500 | $0.0019 | ~$0.0064 | ~$0.0055 |
 | 100 lines | ~1,000 | $0.0038 | ~$0.013 | ~$0.011 |
@@ -592,7 +592,7 @@ The LSP tool stays inactive until you install a code intelligence plugin for the
 | 1,000 lines | ~10,000 | $0.038 | ~$0.128 | ~$0.110 |
 | 2,000 lines | ~20,000 | $0.075 | ~$0.255 | ~$0.220 |
 
-> "Cost to add it" is one 5-minute cache write ($3.75/MTok on Sonnet 4.6). "30-turn carry cost" is that write plus a cache read on each of the next 30 turns: tokens x ($3.75 + 30 x $0.30) / 1M on Sonnet 4.6, tokens x ($5 + 30 x $0.20) / 1M on Opus 5.5. A pause longer than the cache TTL adds a full re-write of the whole context, this file included.
+> "Cost to add it" is one 5-minute cache write ($3.75/MTok on Sonnet 4.6). "30-turn carry cost" is that write plus a cache read on each of the next 30 turns: tokens x ($3.75 + 30 x $0.30) / 1M on Sonnet 4.6, tokens x ($5 + 30 x $0.20) / 1M on Opus 5.6. A pause longer than the cache TTL adds a full re-write of the whole context, this file included.
 
 ### Native Caps on Output, Reads and Compaction
 
@@ -603,23 +603,25 @@ Claude Code already caps how much one tool result puts into context and decides 
 | `bashOutputMaxChars` | Any settings file (v2.1.261+) | Unset: up to 30,000 characters of a successful command inline | Sets the inline ceiling and the read-back window together, clamped to 4,000-128,000. Past it, Claude gets the path of a saved file plus a preview of up to the first 2,000 characters, and reads or searches the file when it needs the rest | Anthropic documents it as a way to *raise* the limit. A failing command is cut to about 10,000 characters inline (a head-and-tail excerpt, no file path) whatever you set, so a lower cap trims only large successful output, and saves nothing when Claude then reads the saved file back |
 | `BASH_MAX_OUTPUT_LENGTH` | Environment | 30,000 characters, ceiling 150,000 | How much output Claude Code reads back from the command's working file, which is also the window a failing command's excerpt is cut from. It does not raise the inline ceiling | Ignored once `bashOutputMaxChars` is set |
 | `CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS` | Environment | 25,000 tokens per Read call; a whole file over 256 KB is refused | Changes the per-call limit. A whole file over it returns its first page with a `PARTIAL view` notice, and Claude reads on with `offset` and `limit`. Since v2.1.296 Claude can pass `allow_large: true` to read a whole file or a long range in one call, sized against the room left in the context window instead of these limits | A bigger read stays in history and is re-read from cache on every later turn. `allow_large` is Claude's call (for example when you ask for the entire file), so ask for a line range when you need one |
-| `autoCompactWindow` | Any settings file, top level for every model; per model under `modelSettings` (v2.1.288+), which is what `/autocompact` writes | Unset: the window tuned for the model ([about 967K on 1M-window models](#using-compact-to-reset-context)) | How full the context gets before automatic compaction: 100,000 to 1,000,000 tokens, capped at the model's window | A smaller window means earlier and more frequent compactions, each one a summary request; [The /compact Trade-Off](#the-compact-trade-off) has the break-even |
+| `autoCompactWindow` | Any settings file, top level for every model; per model under `modelSettings` (v2.1.288+), which is what `/autocompact` writes | Unset: the window tuned for the model ([near 400K on current 1M-window models](#using-compact-to-reset-context)) | How full the context gets before automatic compaction: 100,000 to 1,000,000 tokens, capped at the model's window | A smaller window means earlier and more frequent compactions, each one a summary request; [The /compact Trade-Off](#the-compact-trade-off) has the break-even |
 | `CLAUDE_CODE_AUTO_COMPACT_WINDOW` | Environment (`k` and `M` suffixes since v2.1.304) | Unset | The same window, for scripts and cloud environments. A bare number is tokens, so `200` means 200 tokens and is treated as the 100K minimum with a warning | Outranks every other way to set the window (below). While it is set, the status line's `used_percentage` no longer shows when compaction will run |
 | `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` | Environment (v2.1.217+) | 20 | How many subagents can run at once in one session before the Agent tool refuses another. Plain whole numbers only; it can change the cap but not remove it | Bounds a fan-out's burst, not its total: the per-session total cap, `CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION`, was removed in v2.1.224 and is now a no-op |
 
-Covered elsewhere, not repeated here: the MCP output cap `MAX_MCP_OUTPUT_TOKENS` ([Keep Tool Output Small](#keep-tool-output-small)), the 967K auto-compact default and per-subagent `autoCompactWindow` ([Using /compact](#using-compact-to-reset-context)), and `CLAUDE_CODE_SUBAGENT_MODEL` ([Guide 04](04-workflow-patterns.md#claudemd-subagent-guidelines)).
+Covered elsewhere, not repeated here: the MCP output cap `MAX_MCP_OUTPUT_TOKENS` ([Keep Tool Output Small](#keep-tool-output-small)), the auto-compact default (near 400K on current 1M-window models) and per-subagent `autoCompactWindow` ([Using /compact](#using-compact-to-reset-context)), and `CLAUDE_CODE_SUBAGENT_MODEL` ([Guide 04](04-workflow-patterns.md#claudemd-subagent-guidelines)).
 
 **Which compaction window wins**, highest first, per the model-config page: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (unless Claude Code warns that its value isn't a usable size and ignores it), then the `--autocompact` launch flag, then the per-model window `/autocompact` saved under `modelSettings`, then a top-level `autoCompactWindow`, then the tuned default. Within one settings file the per-model entry beats the top-level key for that model. A managed-settings window outranks what `/autocompact` saves (the command saves your value, but the session keeps the managed one); it does not outrank the `--autocompact` flag. Worked through for a `~/.claude/settings.json` holding `"autoCompactWindow": 500000` and `"modelSettings": {"claude-haiku-5-5": {"autoCompactWindow": 100000}}`:
 
 | Session | Window used | Why |
 |---------|:-----------:|-----|
-| Opus 5.5, nothing else set | 500,000 | No per-model entry for Opus 5.5, so the top-level key applies |
+| Opus 5.6, nothing else set | 500,000 | No per-model entry for Opus 5.6, so the top-level key applies |
 | Haiku 5.5, nothing else set | 100,000 | The per-model entry beats the top-level key in the same file |
 | Haiku 5.5 started with `claude --autocompact 300k` | 300,000 | The flag beats saved settings for that launch, without changing them |
 | Any model with `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` exported | 200,000 | The variable beats the flag and both settings |
-| Opus 5.5 with neither key, flag nor variable | About 967,000 | The tuned default for a 1M-window model |
+| Opus 5.6 with neither key, flag nor variable | About 400,000 | `auto`, the tuned default for a current 1M-window model (v2.1.334+, rolling out) |
 
-The docs say the window sets how full the context gets before compaction, and the 1M default compacts at about 967K, short of the full window. They do not say whether a 100,000 window compacts at 100,000 tokens or earlier, so treat the exact trigger point of a small window as unverified.
+A per-model window you saved for Opus 5.5 or Sonnet 5.5 does not carry over to 5.6, so run `/autocompact` again after moving ([changelog](https://code.claude.com/docs/en/changelog), v2.1.354, read 2026-12-22).
+
+The docs say the window sets how full the context gets before compaction, and compaction starts short of it: at about 367K on the 400K default and about 967K on a 1M window. They do not say whether a 100,000 window compacts at 100,000 tokens or earlier, so treat the exact trigger point of a small window as unverified.
 
 ### Keep Tool Output Small
 
@@ -666,10 +668,10 @@ After /compact:
                         an illustrative size, it depends on the session)
 
 Savings: 72,500 tokens of input per turn going forward (80,000 - 7,500)
-         (with a warm cache those were cache reads: $0.0145 per turn on Opus 5.5)
+         (with a warm cache those were cache reads: $0.0145 per turn on Opus 5.6)
 ```
 
-Claude Code also compacts on its own when the context nears the window: at about 967K tokens by default on 1M-window models. `/autocompact` sets that point anywhere from 100K to 1M and is saved per model since v2.1.288, and subagents get their own `autoCompactWindow` since v2.1.296 ([model-config page](https://code.claude.com/docs/en/model-config), [changelog](https://code.claude.com/docs/en/changelog)). On Haiku 5.5 the lowest setting, 100K, sits right at its price line ($0.10/$0.50 up to 100K prompt tokens, $0.50/$2.50 above; [Guide 03](03-model-selection.md#migrating-to-haiku-55) has the Haiku note). The settings key, the environment variable and which one wins are in [Native Caps on Output, Reads and Compaction](#native-caps-on-output-reads-and-compaction).
+Claude Code also compacts on its own when the context nears the auto-compact window: near 400K tokens by default on current 1M-window models since v2.1.334 (compaction runs at about 367K; `/autocompact 1M` restores about 967K). `/autocompact` sets that point anywhere from 100K to 1M and is saved per model since v2.1.288, and subagents get their own `autoCompactWindow` since v2.1.296 ([model-config page](https://code.claude.com/docs/en/model-config), [changelog](https://code.claude.com/docs/en/changelog)). On Haiku 5.5 the lowest setting, 100K, sits right at its price line ($0.10/$0.50 up to 100K prompt tokens, $0.50/$2.50 above; [Guide 03](03-model-selection.md#migrating-to-haiku-55) has the Haiku note). The settings key, the environment variable and which one wins are in [Native Caps on Output, Reads and Compaction](#native-caps-on-output-reads-and-compaction).
 
 Idle conversations are compacted too: since v2.1.299 a conversation of 200K or more tokens left idle about 54 minutes is compacted before its one-hour cache expires, so your next message sends a summary instead of the whole history. It needs the one-hour TTL and auto-compaction on; `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` sets the minimum (default 200,000, floor 100,000) and `"idleCompaction": false` (or the `/config` row, v2.1.302+) turns it off ([settings reference](https://code.claude.com/docs/en/settings-reference#idlecompaction), read 2026-11-01).
 
@@ -703,7 +705,7 @@ What a compaction keeps, per Claude Code's [context window page](https://code.cl
 
 Two cheaper alternatives: `/clear` costs nothing when you no longer need the old context, and `/rewind` returns to an already-cached prefix when you want to back out of a wrong turn.
 
-The rule of thumb: **with a warm cache, `/compact` pays for itself only over many later turns**, because the history it removes was already billing at the cache-read rate. Computed on Opus 5.5 for 80,000 tokens of history compacted to a 7,500-token summary: the summary request costs $0.17 (80K cache read x $0.20/1M plus 7,500 output tokens x $20/1M), re-caching the summary $0.04 (7,500 x $5/1M), and each later turn then reads 72,500 fewer cached tokens, $0.0145 less. Break-even is after about 14 turns, the same on Sonnet 5.5 (every rate halves) and about 8 on Sonnet 4.6, whose cache reads cost 0.1x. So compact to keep Claude focused and to stay under a price line such as Haiku 5.5's 100K, not to cut per-turn cost on a short remainder.
+The rule of thumb: **with a warm cache, `/compact` pays for itself only over many later turns**, because the history it removes was already billing at the cache-read rate. Computed on Opus 5.6 for 80,000 tokens of history compacted to a 7,500-token summary: the summary request costs $0.17 (80K cache read x $0.20/1M plus 7,500 output tokens x $20/1M), re-caching the summary $0.04 (7,500 x $5/1M), and each later turn then reads 72,500 fewer cached tokens, $0.0145 less. Break-even is after about 14 turns, the same on Sonnet 5.6 (every rate halves) and about 8 on Sonnet 4.6, whose cache reads cost 0.1x. So compact to keep Claude focused and to stay under a price line such as Haiku 5.5's 100K, not to cut per-turn cost on a short remainder.
 
 What Anthropic measured: on a long triage run, pruning stale tool results at task boundaries saved 39% and compaction 32%; on a 20-issue run neither saved anything and context editing cost 73% more ([cost-optimization guide](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence#manage-the-context-lifecycle), read 2026-11-01). In the [cost-optimization cookbook](https://platform.claude.com/cookbook/cost-optimization-cost-optimization) loop, context editing cut 12%, compaction 16%, jagged pruning 29% and moving the work into a subagent 78%.
 
@@ -750,7 +752,7 @@ When a subagent completes, only its **final result** is added to your main conve
 | Running and interpreting test output | Verbose test output stays in subagent | 10,000 for 1,000 lines of output |
 | Exploring unfamiliar code | Discovery reads stay in subagent | 30,000 for ten 300-line files |
 
-> Computed at this guide's 10 tokens per line; the examples are illustrative. Each token kept out would otherwise be read from cache on every later main-context turn ($0.20/1M on Opus 5.5) and re-written after any cache miss ($5/1M), minus the summary the subagent returns. The subagent still bills its own requests, so it saves money only when it reads far more than it returns, ideally on a cheaper model.
+> Computed at this guide's 10 tokens per line; the examples are illustrative. Each token kept out would otherwise be read from cache on every later main-context turn ($0.20/1M on Opus 5.6) and re-written after any cache miss ($5/1M), minus the summary the subagent returns. The subagent still bills its own requests, so it saves money only when it reads far more than it returns, ideally on a cheaper model.
 
 ### How to Trigger Subagent Usage
 
@@ -804,7 +806,7 @@ undefined when the JWT token is expired. Add a null check before line 23.
 
 The bad prompt will trigger Claude to: search for auth files, read multiple files, ask clarifying questions, and guess at the issue -- costing several turns (4 in the cost figure below). The good prompt leads to a 1-turn fix.
 
-**Computed cost difference: $0.058 (4 turns) vs $0.029 (1 turn) on Sonnet 5.5 for the same outcome**, from a fresh session at this repo's calculator defaults with cache-aware billing. Most of the 1-turn cost is the first cache write of the 9,500-token prompt; each extra turn adds about $0.01.
+**Computed cost difference: $0.058 (4 turns) vs $0.029 (1 turn) on Sonnet 5.6 for the same outcome**, from a fresh session at this repo's calculator defaults with cache-aware billing. Most of the 1-turn cost is the first cache write of the 9,500-token prompt; each extra turn adds about $0.01.
 
 **Example 2: New Feature**
 
@@ -967,14 +969,14 @@ Apply these in order of impact:
 
 | Strategy | Savings (source) | Effort to Implement |
 |----------|:----------------:|:-------------------:|
-| CLAUDE.md under 150 lines | About 5% of a 30-turn session (500 to 150 lines, derived: $0.785 vs $0.747 per Opus 5.5 session, cache-aware calculator defaults, 10 tokens per line) | One-time, 15 minutes |
+| CLAUDE.md under 150 lines | About 5% of a 30-turn session (500 to 150 lines, derived: $0.785 vs $0.747 per Opus 5.6 session, cache-aware calculator defaults, 10 tokens per line) | One-time, 15 minutes |
 | Read deny rules configured | Not measured (no published figure; depends on how often Claude would open those files) | One-time, 2 minutes |
 | /compact usage | 32% (Anthropic long triage run; nothing on short loops) | Ongoing habit |
 | Precise file references | 1 - lines read / file length per read (50 of 2,000 lines: 97.5% fewer tokens for that read) | Ongoing habit |
 | Subagent delegation | No Claude Code figure (cookbook loop: 78%) | Ongoing habit |
 | Concise prompts | No published figure (Anthropic: vague requests "trigger broad scanning") | Ongoing habit |
 | Nested CLAUDE.md + commands | No published figure (nested files and path-scoped rules load only when Claude reads files there) | One-time, 15 minutes |
-| New sessions for new tasks | About 23% for an 80-turn day split into eight sessions (derived: $2.51 vs $1.94 on Opus 5.5); `/clear` itself costs nothing | Ongoing habit |
+| New sessions for new tasks | About 23% for an 80-turn day split into eight sessions (derived: $2.51 vs $1.94 on Opus 5.6); `/clear` itself costs nothing | Ongoing habit |
 | **Combined** | **Not measured combined** | |
 
 Each figure applies to its own slice of spend, so they do not simply add, and no one has published a combined measurement of these Claude Code habits (Anthropic's two stacked measurements, in the README's [How far can you actually go?](../README.md#how-far-can-you-actually-go), combine API levers: cache breakpoints, model and effort). Sources: the [cost-optimization guide](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence) (compaction), the [cost-optimization cookbook](https://platform.claude.com/cookbook/cost-optimization-cost-optimization) (subagent loop), and Claude Code's [costs page](https://code.claude.com/docs/en/costs) and [prompt-caching page](https://code.claude.com/docs/en/prompt-caching). Price your own before and after with `/usage`.

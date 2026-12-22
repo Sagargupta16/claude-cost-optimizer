@@ -17,6 +17,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 _RATE_PY = Path(__file__).resolve().parent.parent / "rate.py"
@@ -92,14 +93,34 @@ class RequestCost(unittest.TestCase):
 
     def test_fast_mode_doubles_only_where_supported(self) -> None:
         usage = {"input_tokens": 10_000, "output_tokens": 1_000, "speed": "fast"}
-        opus, _ = rate._request_cost(rate.MODELS["opus-5-5"], usage)
-        sonnet, _ = rate._request_cost(rate.MODELS["sonnet-5-5"], usage)
-        self.assertAlmostEqual(
-            opus, 2 * (per_m(10_000, 4.00) + per_m(1_000, 20.00)), places=12
-        )
-        self.assertAlmostEqual(
-            sonnet, per_m(10_000, 2.00) + per_m(1_000, 10.00), places=12
-        )
+        for key in ("opus-5-6", "opus-5-5"):
+            opus, _ = rate._request_cost(rate.MODELS[key], usage)
+            self.assertAlmostEqual(
+                opus, 2 * (per_m(10_000, 4.00) + per_m(1_000, 20.00)), places=12, msg=key
+            )
+        for key in ("sonnet-5-6", "sonnet-5-5"):
+            sonnet, _ = rate._request_cost(rate.MODELS[key], usage)
+            self.assertAlmostEqual(
+                sonnet, per_m(10_000, 2.00) + per_m(1_000, 10.00), places=12, msg=key
+            )
+        # Removed 2026-11-30: requests recorded before then were billed at 2x.
+        removed, _ = rate._request_cost(rate.MODELS["opus-4-8"], usage)
+        self.assertAlmostEqual(removed, 2 * (per_m(10_000, 5.00) + per_m(1_000, 25.00)), places=12)
+        never, _ = rate._request_cost(rate.MODELS["opus-4-7"], usage)
+        self.assertAlmostEqual(never, per_m(10_000, 5.00) + per_m(1_000, 25.00), places=12)
+
+    def test_effort_change_on_a_provider_id_depends_on_the_version(self) -> None:
+        def cause(model_id: str, version: str) -> str | None:
+            record = SimpleNamespace(model=model_id, meta={"effort": "low", "version": version})
+            prev = SimpleNamespace(effort="medium")
+            return rate._cause_effort(prev, SimpleNamespace(record=record), None)
+
+        self.assertIsNone(cause("global.anthropic.claude-opus-5-6", "2.1.354"))
+        self.assertIsNone(cause("anthropic.claude-opus-5-5", "2.1.347"))
+        self.assertEqual(cause("anthropic.claude-opus-5-5", "2.1.346"), "effort change")
+        self.assertEqual(cause("anthropic.claude-opus-5-5", ""), "effort change")
+        self.assertIsNone(cause("claude-opus-5-5", "2.1.300"))
+        self.assertEqual(cause("claude-opus-4-8", "2.1.354"), "effort change")
 
 
 class EstimateCosts(unittest.TestCase):
@@ -122,6 +143,12 @@ class EstimateCosts(unittest.TestCase):
         self.assertAlmostEqual(est["per_month"], session * 3 * 22, places=2)
         self.assertEqual(est["per_session"], 0.91)
 
+    def test_the_5_6_models_cost_the_same_as_5_5(self) -> None:
+        est = rate.estimate_costs(0, 0)
+        for new, old in (("opus-5-6", "opus-5-5"), ("sonnet-5-6", "sonnet-5-5")):
+            for field in ("per_session", "per_month"):
+                self.assertEqual(est[new][field], est[old][field], new)
+
     def test_more_context_never_costs_less(self) -> None:
         small = rate.estimate_costs(4_000, 1)
         large = rate.estimate_costs(40_000, 6)
@@ -134,6 +161,8 @@ class EstimateCosts(unittest.TestCase):
 class ModelKey(unittest.TestCase):
     def test_transcript_ids_map_to_priced_models(self) -> None:
         cases = {
+            "claude-opus-5-6[1m]": "opus-5-6",
+            "anthropic.claude-sonnet-5-6": "sonnet-5-6",
             "claude-opus-5-5[1m]": "opus-5-5",
             "us.anthropic.claude-opus-5-20260724-v1:0": "opus-5",
             "anthropic.claude-sonnet-5-5": "sonnet-5-5",
@@ -151,6 +180,9 @@ class ModelKey(unittest.TestCase):
 
     def test_snapshot_region_and_provider_forms(self) -> None:
         cases = {
+            "claude-opus-5-6": "opus-5-6",
+            "global.anthropic.claude-opus-5-6": "opus-5-6",
+            "global.anthropic.claude-sonnet-5-6": "sonnet-5-6",
             "claude-opus-5-5": "opus-5-5",
             "claude-opus-4-1@20250805": "opus-4-1",  # Google Cloud form
             "claude-haiku-4-5-20251001": "haiku-4-5",
@@ -182,7 +214,7 @@ class ModelKey(unittest.TestCase):
     def test_unknown_point_releases_stay_unpriced(self) -> None:
         # A substring match priced the first two at Opus 5 and Fable 5 rates.
         for model_id in (
-            "claude-opus-5-6",
+            "claude-opus-5-7",
             "claude-fable-5-3",
             "claude-sonnet-5-7-20270101",
             "gpt-5",
@@ -206,7 +238,10 @@ class RateTable(unittest.TestCase):
             )
 
     def test_three_cache_read_multipliers(self) -> None:
-        expected = {"fable-5-2": 0.025, "fable-5-1": 0.025, "opus-5-5": 0.05, "sonnet-5-5": 0.05}
+        expected = {
+            "fable-5-2": 0.025, "fable-5-1": 0.025,
+            "opus-5-6": 0.05, "opus-5-5": 0.05, "sonnet-5-6": 0.05, "sonnet-5-5": 0.05,
+        }
         for key, model in rate.MODELS.items():
             self.assertAlmostEqual(
                 model["cache_hit"] / model["input"],
@@ -240,7 +275,7 @@ class RetiredRows(unittest.TestCase):
         }
         fixes = rate._legacy_fixes(facts)
         self.assertEqual(len(fixes), 2)
-        self.assertIn("legacy Opus 4.1 ($15/$75 per 1M). Opus 5.5 is $4/$20", fixes[0])
+        self.assertIn("legacy Opus 4.1 ($15/$75 per 1M). Opus 5.6 is $4/$20", fixes[0])
         self.assertIn("legacy Fable 5.1 ($10/$50 per 1M). Fable 5.2 is $8/$40", fixes[1])
         self.assertEqual(rate._score_models(facts, 0).score, 0)  # all spend is legacy
 
@@ -295,12 +330,25 @@ class SubagentFindings(unittest.TestCase):
             {
                 "old.md": _agent("old", "model: claude-opus-4-8", "tools: Read"),
                 "alias.md": _agent("alias", "model: sonnet", "tools: Read"),
-                "new.md": _agent("new", "model: claude-opus-5-5", "tools: Read"),
+                "new.md": _agent("new", "model: claude-opus-5-6", "tools: Read"),
             }
         )
         self.assertEqual(len(found), 1)
-        self.assertIn("old.md (claude-opus-4-8 $5/$25 -> Opus 5.5 $4/$20)", found[0])
+        self.assertIn("old.md (claude-opus-4-8 $5/$25 -> Opus 5.6 $4/$20)", found[0])
         self.assertNotIn("alias.md", found[0])
+        self.assertNotIn("new.md", found[0])
+
+    def test_the_5_5_models_are_legacy_and_point_at_5_6(self) -> None:
+        found = self.findings(
+            {
+                "o.md": _agent("o", "model: claude-opus-5-5", "tools: Read"),
+                "s.md": _agent("s", "model: claude-sonnet-5-5", "tools: Read"),
+                "new.md": _agent("new", "model: claude-sonnet-5-6", "tools: Read"),
+            }
+        )
+        self.assertEqual(len(found), 1)
+        self.assertIn("o.md (claude-opus-5-5 $4/$20 -> Opus 5.6 $4/$20)", found[0])
+        self.assertIn("s.md (claude-sonnet-5-5 $2/$10 -> Sonnet 5.6 $2/$10)", found[0])
         self.assertNotIn("new.md", found[0])
 
     def test_open_tools_is_info_and_either_key_clears_it(self) -> None:
@@ -376,7 +424,7 @@ class SkillListing(unittest.TestCase):
         for settings, reason in (({}, "no model pinned"), ({"model": "gpt-5"}, "`gpt-5` is not a model")):
             listing = self.state({}, settings)
             self.assertEqual(listing.window, 1_000_000)
-            self.assertIn("Opus 5.5 assumed", listing.basis)
+            self.assertIn("Opus 5.6 assumed", listing.basis)
             self.assertIn(reason, listing.basis)
 
     def test_fraction_and_model_come_from_the_project_over_the_user(self) -> None:

@@ -22,12 +22,12 @@ Usage:
 
 No external dependencies. Pure Python 3.10+ stdlib.
 
-Pricing data verified 2026-11-10 against:
+Pricing data verified 2026-12-22 against:
     https://platform.claude.com/docs/en/about-claude/pricing
-    https://platform.claude.com/docs/en/models/overview
+    https://platform.claude.com/docs/en/about-claude/models/overview
     https://platform.claude.com/docs/en/models/haiku-5-5/overview
-    https://platform.claude.com/docs/en/models/sonnet-5-5/overview
-    https://platform.claude.com/docs/en/models/opus-5-5/overview
+    https://platform.claude.com/docs/en/models/sonnet-5-6/overview
+    https://platform.claude.com/docs/en/models/opus-5-6/overview
 """
 
 from __future__ import annotations
@@ -45,23 +45,22 @@ from typing import Any
 
 # -- Pricing data (mirrors site/src/utils/pricing.ts) ------------------------
 
-# Models priced as of 2026-11-10. Prices are USD per 1M tokens.
+# Models priced as of 2026-12-22. Prices are USD per 1M tokens.
 # `fast_mode` marks the models that honor `speed: "fast"` (a flat 2x of the
-# model's own base on both input and output). Since Fable 5.2's release on
-# 2026-11-09 that is Fable 5.2 (and Mythos 5.2), Opus 5.5, Opus 5 and Opus 4.8:
-# Opus 4.7 errors on `speed: "fast"`, and Opus 4.6 silently downgrades to
-# standard speed at standard rates. The old 6x tier no longer exists. Opus 4.8
-# Fast Mode is deprecated and removed on 2026-11-30 (Anthropic release notes,
-# 2026-10-30).
+# model's own base on both input and output): Fable 5.2 (and Mythos 5.2), Opus
+# 5.6 (Google Cloud only), Opus 5.5 and Opus 5. Opus 4.8 Fast Mode was removed on
+# 2026-11-30, Opus 4.7 errors on `speed: "fast"`, and Opus 4.6 silently
+# downgrades to standard speed at standard rates. The old 6x tier no longer
+# exists (fast mode docs, read 2026-12-22).
 # `cache_hit` has three multipliers: 0.1x input on most models, 0.05x on
-# Opus 5.5 ($0.20/MTok) and Sonnet 5.5 ($0.10/MTok since 2026-10-07), and 0.025x
+# Opus 5.6 and 5.5 ($0.20/MTok) and Sonnet 5.6 and 5.5 ($0.10/MTok), and 0.025x
 # on Fable 5.2 / Mythos 5.2 ($0.20/MTok) and Fable 5.1 / Mythos 5.1 ($0.25/MTok)
 # -- read the field, never recompute it as input * 0.1.
 # `long_prompt` (Haiku 5.5 only) is a second price tier: a request whose prompt,
 # cache reads and writes included, is over `threshold` tokens pays those rates on
 # the whole request.
 MODELS: dict[str, dict[str, Any]] = {
-    # $8/$40 -- 20% below Fable 5.1 on every rate, and 2x Opus 5.5 (Fable 5.1 was 2.5x).
+    # $8/$40 -- 20% below Fable 5.1 on every rate, and 2x Opus 5.6 and 5.5 (Fable 5.1 was 2.5x).
     "fable-5-2": {
         "name": "Fable 5.2",
         "input": 8.00,
@@ -98,6 +97,21 @@ MODELS: dict[str, dict[str, Any]] = {
         "fast_mode": False,
         "lifecycle": "legacy",
     },
+    # Same rates as Opus 5.5. fast_mode is True because the pricing page lists a fast
+    # price ($8/$40), on Claude Models on Google Cloud only: fast mode is not generally
+    # available for Opus 5.6 on the Claude API.
+    "opus-5-6": {
+        "name": "Opus 5.6",
+        "input": 4.00,
+        "output": 20.00,
+        "cache_hit": 0.20,
+        "cache_5m_write": 5.00,
+        "cache_1h_write": 8.00,
+        "context_window": 1_000_000,
+        "tokenizer_overhead": 1.3,
+        "fast_mode": True,
+        "lifecycle": "active",
+    },
     # $4/$20 -- 20% below Opus 5 (Opus 4.5 made the earlier cut, $15/$75 to $5/$25).
     "opus-5-5": {
         "name": "Opus 5.5",
@@ -109,7 +123,7 @@ MODELS: dict[str, dict[str, Any]] = {
         "context_window": 1_000_000,
         "tokenizer_overhead": 1.3,
         "fast_mode": True,
-        "lifecycle": "active",
+        "lifecycle": "legacy",
     },
     "opus-5": {
         "name": "Opus 5",
@@ -132,7 +146,9 @@ MODELS: dict[str, dict[str, Any]] = {
         "cache_1h_write": 10.00,
         "context_window": 1_000_000,
         "tokenizer_overhead": 1.3,
-        "fast_mode": True,
+        "fast_mode": False,
+        # Fast Mode was removed on 2026-11-30; transcripts from before then were billed 2x.
+        "billed_fast": True,
         "lifecycle": "legacy",
     },
     "opus-4-7": {
@@ -175,6 +191,19 @@ MODELS: dict[str, dict[str, Any]] = {
         "fast_mode": False,
         "lifecycle": "legacy",
     },
+    # Same rates and tokenizer as Sonnet 5.5.
+    "sonnet-5-6": {
+        "name": "Sonnet 5.6",
+        "input": 2.00,
+        "output": 10.00,
+        "cache_hit": 0.10,
+        "cache_5m_write": 2.50,
+        "cache_1h_write": 4.00,
+        "context_window": 1_000_000,
+        "tokenizer_overhead": 1.3,
+        "fast_mode": False,
+        "lifecycle": "active",
+    },
     # Same $2/$10 and tokenizer as Sonnet 5; the cache floor drops to 512 tokens,
     # and the cache read was cut to $0.10 (0.05x) on 2026-10-07.
     "sonnet-5-5": {
@@ -187,7 +216,7 @@ MODELS: dict[str, dict[str, Any]] = {
         "context_window": 1_000_000,
         "tokenizer_overhead": 1.3,
         "fast_mode": False,
-        "lifecycle": "active",
+        "lifecycle": "legacy",
     },
     # $2/$10 became the permanent standard price on 2026-09-01; the scheduled
     # increase to $3/$15 was cancelled.
@@ -1064,13 +1093,13 @@ _MODEL_KEYS: tuple[str, ...] = ("model", "defaultModel", "preferredModel")
 # The points now go to settings Claude Code really reads that bound spend. Each
 # entry is value-aware on purpose: the key being present is not enough, because
 # "fastMode": true doubles the bill and a high "effortLevel" raises it.
-# "alwaysThinkingEnabled": false is not counted: it has no effect on Opus 5.5,
-# Sonnet 5.5, Haiku 5.5 or the Fable models, which always think
-# (code.claude.com/docs/en/settings-reference, read 2026-11-01).
+# "alwaysThinkingEnabled": false is not counted: it has no effect on Opus 5.5
+# and later, Sonnet 5.5 and later, Haiku 5.5 or the Fable models, which always
+# think (code.claude.com/docs/en/model-config, read 2026-12-22).
 #
 # Since 2026-11-03 three more count, each only at a value that bounds spend
 # (settings, env-vars and model-config references, read 2026-11-03): an
-# auto-compact window under the 1,000,000 default (top-level autoCompactWindow,
+# auto-compact window under 1,000,000 (top-level autoCompactWindow,
 # a modelSettings entry, or CLAUDE_CODE_AUTO_COMPACT_WINDOW in env), an env
 # MAX_MCP_OUTPUT_TOKENS under its 25,000 default, and CLAUDE_CODE_SUBAGENT_MODEL
 # on haiku or sonnet only with CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1 (alone it is a
@@ -1128,7 +1157,7 @@ def _model_family(model: Any) -> str | None:
 
 
 def _window_signals(data: dict[str, Any]) -> list[str]:
-    """Auto-compact windows below the 1M default: top-level, per model, or the env variable."""
+    """Auto-compact windows below 1M: top-level, per model, or the env variable."""
     low, high = _WINDOW_RANGE
     found = [("autoCompactWindow", _setting_tokens(data.get("autoCompactWindow")))]
     found += [
@@ -1161,8 +1190,9 @@ def _cost_control_signals(data: dict[str, Any]) -> list[str]:
     signals: list[str] = []
 
     # Reasoning tokens bill at the output rate. Claude Code's default effort is
-    # "medium" on Opus 5.5, Sonnet 5.5 and Haiku 5.5 and "high" on most other
-    # models, so pinning low or medium is the largest lever after model choice.
+    # "medium" on Opus 5.5 and later, Sonnet 5.5 and later and Haiku 5.5 and "high"
+    # on most other models, so pinning low or medium is the largest lever after
+    # model choice.
     effort = data.get("effortLevel")
     if isinstance(effort, str) and effort.strip().lower() in ("low", "medium"):
         signals.append(f'effortLevel="{effort}"')
@@ -1230,8 +1260,8 @@ def _add_settings_findings(cat: CategoryResult, data: dict[str, Any]) -> None:
         base = MODELS["haiku-5-5"]
         tier = base["long_prompt"]
         cat.findings.append(
-            "model is Haiku 5.5 with no auto-compact window. It auto-compacts at about 967K tokens by "
-            "default (code.claude.com/docs/en/model-config, read 2026-11-03), but a request whose prompt "
+            "model is Haiku 5.5 with no auto-compact window. It auto-compacts near 400K tokens by "
+            "default (code.claude.com/docs/en/model-config, read 2026-12-22), but a request whose prompt "
             f"is over {tier['threshold']:,} tokens pays ${tier['input']:.2f}/${tier['output']:.2f} per 1M "
             f"on the whole request instead of ${base['input']:.2f}/${base['output']:.2f}, "
             f"{tier['input'] / base['input']:.0f}x."
@@ -1297,8 +1327,8 @@ def score_settings(project: Path) -> CategoryResult:
         )
         cat.fixes.append(
             f"Create {DOT_CLAUDE}/{SETTINGS_JSON} with at minimum:\n"
-            '    {"model": "claude-sonnet-5-5", "permissions": {"allow": [], "deny": []}}\n'
-            "    Reach for claude-opus-5-5 only on complex agentic work -- its adaptive "
+            '    {"model": "claude-sonnet-5-6", "permissions": {"allow": [], "deny": []}}\n'
+            "    Reach for claude-opus-5-6 only on complex agentic work -- its adaptive "
             "thinking is always on (it cannot be disabled) and reasoning tokens bill as "
             "output at $20/1M, so effort is the only lever; it defaults to medium."
         )
@@ -1314,8 +1344,8 @@ def score_settings(project: Path) -> CategoryResult:
         parts.append(f"model={model_id}")
     else:
         cat.fixes.append(
-            f'Set "model" in {SETTINGS_JSON} to pin a default (e.g. "claude-sonnet-5-5"). '
-            "Prevents accidental Opus usage on simple tasks -- and on Opus 5.5 that matters "
+            f'Set "model" in {SETTINGS_JSON} to pin a default (e.g. "claude-sonnet-5-6"). '
+            "Prevents accidental Opus usage on simple tasks -- and on Opus 5.6 that matters "
             "more, since adaptive thinking is always on and every reasoning token "
             "bills at the $20/1M output rate."
         )
@@ -1336,10 +1366,10 @@ def score_settings(project: Path) -> CategoryResult:
             '    "fastModePerSessionOptIn": true  a saved /fast no longer carries over\n'
             '    "autoCompactEnabled": true       bounds the context growth that '
             "drives input cost\n"
-            '    "autoCompactWindow": 200000      compacts sooner than the ~967K default '
+            '    "autoCompactWindow": 200000      compacts sooner than the ~400K default '
             "on 1M-context models\n"
             '    "enforceAvailableModels": true with "availableModels": '
-            '["claude-sonnet-5-5"]  keeps Opus- and Fable-tier models out entirely\n'
+            '["claude-sonnet-5-6"]  keeps Opus- and Fable-tier models out entirely\n'
             '    "env": {"MAX_MCP_OUTPUT_TOKENS": "10000"}  caps each MCP tool result '
             "(default 25,000 tokens)\n"
             '    "env": {"CLAUDE_CODE_SUBAGENT_MODEL": "haiku", '
@@ -2011,6 +2041,11 @@ def badge_url(grade: str) -> str:
 # -- Cost estimation ---------------------------------------------------------
 
 
+def _fast_factor(model: dict[str, Any], fast: bool) -> int:
+    """2 when a Fast Mode request on this model was billed at twice the base rates, else 1."""
+    return 2 if fast and (model.get("fast_mode") or model.get("billed_fast")) else 1
+
+
 def _rates_for_prompt(model: dict[str, Any], prompt_tokens: float) -> dict[str, Any]:
     """The input, output and cache-read rates a request of `prompt_tokens` pays.
 
@@ -2372,7 +2407,7 @@ _LISTING_BUDGET_FRACTION = 0.01
 # skillOverrides values that take a skill out of the listing; "name-only" keeps its name.
 _HIDDEN_OVERRIDES = ("off", "user-invocable-only")
 # The window assumed when settings pin no model this tool prices: the current Opus flagship.
-_DEFAULT_WINDOW_MODEL = "opus-5-5"
+_DEFAULT_WINDOW_MODEL = "opus-5-6"
 _LISTING_TIERS = ((1_000, 20), (2_500, 16), (5_000, 11), (10_000, 6))
 
 
@@ -2693,8 +2728,8 @@ def _model_key(model_id: str) -> str | None:
     """MODELS key for a transcript model id, or None unless a priced model has exactly that family and version.
 
     The id is parsed whole and looked up exactly. A substring or prefix match priced
-    a point release the table lacks (claude-opus-5-6) at the older model's rate; it
-    now stays unpriced and is counted as such.
+    a point release the table lacked (claude-opus-5-6, before it had a row) at the
+    older model's rate; such an id now stays unpriced and is counted as such.
     """
     for form in _MODEL_ID_FORMS:
         parsed = form.fullmatch(model_id)
@@ -2722,8 +2757,7 @@ def _request_cost(model: dict[str, Any], usage: dict[str, Any]) -> tuple[float, 
         + write_1h * rates["cache_1h_write"]
         + (usage.get("output_tokens") or 0) * rates["output"]
     ) / 1_000_000
-    if usage.get("speed") == "fast" and model.get("fast_mode"):
-        dollars *= 2
+    dollars *= _fast_factor(model, usage.get("speed") == "fast")
     return dollars, prompt
 
 
@@ -3002,7 +3036,7 @@ def _usage_facts(totals: _UsageTotals, days: int) -> dict[str, Any]:
 
 
 # Current model for each legacy family, for the migration suggestion.
-_SUCCESSORS = {"opus": "opus-5-5", "sonnet": "sonnet-5-5", "haiku": "haiku-5-5", "fable": "fable-5-2"}
+_SUCCESSORS = {"opus": "opus-5-6", "sonnet": "sonnet-5-6", "haiku": "haiku-5-5", "fable": "fable-5-2"}
 
 
 def _legacy_fixes(facts: dict[str, Any]) -> list[str]:
@@ -3014,11 +3048,16 @@ def _legacy_fixes(facts: dict[str, Any]) -> list[str]:
         if old.get("lifecycle") != "legacy" or row["share"] < 0.1 or not new_key:
             continue
         new = MODELS[new_key]
+        no_fast = (
+            " Opus 5.6 has no Fast Mode on the Claude API, so work you run in Fast Mode stays on an earlier Opus."
+            if new_key == "opus-5-6" and facts.get("fast_mode_requests")
+            else ""
+        )
         fixes.append(
             f"{row['share']:.0%} of list-price spend ({row['requests']:,} requests) ran on legacy {old['name']} "
             f"(${old['input']:g}/${old['output']:g} per 1M). {new['name']} is ${new['input']:g}/${new['output']:g}; "
             "pin it in the subagent, skill or workflow that names the old model, or check what the "
-            "`opus`/`sonnet`/`haiku` alias resolves to on your provider."
+            f"`opus`/`sonnet`/`haiku` alias resolves to on your provider.{no_fast}"
         )
     return fixes
 
@@ -3027,7 +3066,7 @@ def _routing_fix(facts: dict[str, Any]) -> str | None:
     """A routing suggestion when one premium model carries most of the list-price spend."""
     top = facts["by_model"][0] if facts["by_model"] else None
     model = MODELS.get(top["key"]) if top else None
-    if not model or top["share"] < 0.8 or model["input"] < MODELS["sonnet-5-5"]["input"] * 2:
+    if not model or top["share"] < 0.8 or model["input"] < MODELS["sonnet-5-6"]["input"] * 2:
         return None
     haiku = MODELS["haiku-5-5"]
     return (
@@ -3112,11 +3151,15 @@ _TOP_SESSIONS = 5
 _TOP_AGENT_TYPES = 5
 _TOP_BREAK_ROWS = 3
 _TOP_BREAK_SESSIONS = 3
-# An effort change keeps the cache on these models, except on Bedrock, Google Cloud's
-# Agent Platform, a Claude apps gateway or a HIPAA setup (guides/08-prompt-caching.md).
-# Transcripts do not name the provider; an id with a provider marker counts as one.
-_EFFORT_KEEPS_CACHE = ("opus-5-5", "sonnet-5-5", "haiku-5-5", "fable-5-2", "fable-5-1")
+# An effort change keeps the cache on these models. On Bedrock, Google Cloud's Agent
+# Platform and a Claude apps gateway that needs Claude Code v2.1.347 or later
+# (code.claude.com/docs/en/prompt-caching, read 2026-12-22). Transcripts do not name the
+# provider; an id with a provider marker counts as one. A HIPAA setup cannot be seen.
+_EFFORT_KEEPS_CACHE = (
+    "opus-5-6", "opus-5-5", "sonnet-5-6", "sonnet-5-5", "haiku-5-5", "fable-5-2", "fable-5-1",
+)
 _PROVIDER_ID_MARKERS = ("anthropic.", "@", "arn:")
+_PROVIDER_EFFORT_CACHE_SINCE = (2, 1, 347)
 _LIMIT_ERRORS = ("rate_limit", "billing_error")
 # Wording of Claude Code's limit messages (code.claude.com/docs/en/costs, read 2026-11-03).
 _LIMIT_KINDS = (
@@ -3177,7 +3220,7 @@ def _class_rates(model: dict[str, Any], tokens: dict[str, int], fast: bool) -> d
     """
     prompt = tokens["input"] + tokens["cache_read"] + tokens["cache_5m_write"] + tokens["cache_1h_write"]
     rates = _rates_for_prompt(model, prompt)
-    factor = 2 if fast and model.get("fast_mode") else 1
+    factor = _fast_factor(model, fast)
     key = (model["name"], rates is not model, factor)
     if key not in _CLASS_RATE_CACHE:
         _CLASS_RATE_CACHE[key] = {cls: rates[name] * factor / 1_000_000 for cls, name in _CLASS_RATES.items()}
@@ -3561,8 +3604,10 @@ def _cause_effort(prev: _ChainState, req: _PricedRequest, gap: float | None) -> 
         return None
     model_id = req.record.model
     keeps = any(name in model_id for name in _EFFORT_KEEPS_CACHE)
-    provider = any(marker in model_id for marker in _PROVIDER_ID_MARKERS)
-    return "effort change" if provider or not keeps else None
+    if keeps and any(marker in model_id for marker in _PROVIDER_ID_MARKERS):
+        version = re.match(r"(\d+)\.(\d+)\.(\d+)", str(req.record.meta.get("version") or ""))
+        keeps = bool(version) and tuple(map(int, version.groups())) >= _PROVIDER_EFFORT_CACHE_SINCE
+    return None if keeps else "effort change"
 
 
 def _cause_version(prev: _ChainState, req: _PricedRequest, gap: float | None) -> str | None:
@@ -5587,7 +5632,7 @@ def _price_request(key: str | None, usage: dict[str, Any]) -> _Req:
     rates = _rates_for_prompt(model, prompt)
     split = usage.get("cache_creation") if isinstance(usage.get("cache_creation"), dict) else {}
     write_1h = split.get("ephemeral_1h_input_tokens") or 0
-    speed = 2 if usage.get("speed") == "fast" and model.get("fast_mode") else 1
+    speed = _fast_factor(model, usage.get("speed") == "fast")
     ttl_rate = rates["cache_1h_write"] if write_1h > 0 and write_1h * 2 >= writes else rates["cache_5m_write"]
     measured = (
         reads * rates["cache_hit"] + (writes - write_1h) * rates["cache_5m_write"] + write_1h * rates["cache_1h_write"]
@@ -6130,7 +6175,7 @@ def _recache_dollars(model_id: str, tokens: float, ttl: Any, fast: bool) -> floa
         return None
     rates = _rates_for_prompt(MODELS[key], tokens)
     dollars = tokens * (rates[write] - rates["cache_hit"]) / 1_000_000
-    return dollars * 2 if fast and MODELS[key]["fast_mode"] else dollars
+    return dollars * _fast_factor(MODELS[key], fast)
 
 
 def _cache_state(cache: dict[str, Any], model_id: str, fast: bool, now: float, color: bool) -> list[str]:
@@ -6777,7 +6822,7 @@ def rate(project: Path) -> RateResult:
 # -- Output formatters -------------------------------------------------------
 
 _BAR_WIDTH = 20
-_PRICING_VERIFIED_DATE = "2026-11-10"
+_PRICING_VERIFIED_DATE = "2026-12-22"
 
 
 def _ratio_color(ratio: float) -> str:
@@ -7011,7 +7056,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "SessionStart resume or fork, from the payload on stdin",
     )
 
-    parser.add_argument("--version", action="version", version="claude-rate 0.4.1")
+    parser.add_argument("--version", action="version", version="claude-rate 0.4.2")
     return parser
 
 

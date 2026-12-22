@@ -4,7 +4,7 @@
 
 The biggest hidden cost in Claude Code is not the model -- it is wasted turns. Every unnecessary clarification, every "actually, I meant...", every exploratory read of a file Claude did not need -- these compound into real money. This guide covers workflow patterns that minimize waste.
 
-> **How the dollar figures in this guide are computed.** Session and per-turn costs use this repo's calculator defaults (3,500-token system prompt, 100-line CLAUDE.md at 10 tokens per line, measured at 9.8 per line across this repo's 15 CLAUDE.md files, 2 MCP servers at 1,500 tokens each, one 2,000-token file read, 500 output tokens per turn, history growing 1,500 tokens per turn), billed the way Claude Code bills: each request reads the whole previous request from cache and writes only the new exchange at the 5-minute rate (1.25x input), with no pause longer than the cache TTL ([formula](01-understanding-costs.md#estimated-session-cost)). At those defaults a 30-turn session is $0.742 on Opus 5.5 and $0.371 on Sonnet 5.5. Turn counts in the examples are illustrative, not measured.
+> **How the dollar figures in this guide are computed.** Session and per-turn costs use this repo's calculator defaults (3,500-token system prompt, 100-line CLAUDE.md at 10 tokens per line, measured at 9.8 per line across this repo's 15 CLAUDE.md files, 2 MCP servers at 1,500 tokens each, one 2,000-token file read, 500 output tokens per turn, history growing 1,500 tokens per turn), billed the way Claude Code bills: each request reads the whole previous request from cache and writes only the new exchange at the 5-minute rate (1.25x input), with no pause longer than the cache TTL ([formula](01-understanding-costs.md#estimated-session-cost)). At those defaults a 30-turn session is $0.742 on Opus 5.6 and $0.371 on Sonnet 5.6. Turn counts in the examples are illustrative, not measured.
 
 ---
 
@@ -44,7 +44,7 @@ Use Claude Code's plan mode to analyze before implementing. In an interactive se
 ```bash
 # Bad: Jump straight to implementation
 claude "refactor the auth module to use JWT instead of sessions"
-# Result: 12 turns, multiple false starts: $0.29 on Opus 5.5
+# Result: 12 turns, multiple false starts: $0.29 on Opus 5.6
 
 # Good: Plan first, then implement (or press Shift+Tab inside a running session)
 claude --permission-mode plan "refactor the auth module to use JWT instead of sessions"
@@ -119,7 +119,7 @@ Subagent (Haiku):
   - Context discarded after returning results
 ```
 
-**Why this saves money**: The Grep results (potentially thousands of lines) load into the cheap subagent's context, not the expensive Opus 5.5 context. The main context only receives the summarized result. Haiku 5.5 is priced by prompt length -- $0.10/$0.50 per 1M up to 100K prompt tokens, $0.50/$2.50 above, with cache reads and writes counting toward the 100K -- so a search subagent that returns file names and line numbers instead of file contents stays in the cheap tier, 40x below Opus 5.5 per token.
+**Why this saves money**: The Grep results (potentially thousands of lines) load into the cheap subagent's context, not the expensive Opus 5.6 context. The main context only receives the summarized result. Haiku 5.5 is priced by prompt length -- $0.10/$0.50 per 1M up to 100K prompt tokens, $0.50/$2.50 above, with cache reads and writes counting toward the 100K -- so a search subagent that returns file names and line numbers instead of file contents stays in the cheap tier, 40x below Opus 5.6 per token.
 
 ### Pattern 2: Parallel Implementation
 
@@ -153,7 +153,7 @@ Main context (Opus): "Given the project structure, dependency list, API surface,
 and data model summary, design a caching strategy."
 ```
 
-**Why this saves money**: Opus 5.5 only processes the summaries, not the raw files. The heavy reading is done by Haiku 5.5 at 1/40 of Opus 5.5's per-token rate while each subagent's prompt stays at or under 100K tokens (1/8 above).
+**Why this saves money**: Opus 5.6 only processes the summaries, not the raw files. The heavy reading is done by Haiku 5.5 at 1/40 of Opus 5.6's per-token rate while each subagent's prompt stays at or under 100K tokens (1/8 above).
 
 ### CLAUDE.md Subagent Guidelines
 
@@ -306,7 +306,7 @@ If you send 10 separate requests to rename 10 functions, you pay this overhead 1
 ### The Batch Pattern
 
 ```bash
-# Bad: 10 separate requests ($0.029 each x 10 = $0.29 on Sonnet 5.5)
+# Bad: 10 separate requests ($0.029 each x 10 = $0.29 on Sonnet 5.6)
 claude "rename getUserName to fetchUserName"
 claude "rename getUserEmail to fetchUserEmail"
 claude "rename getUserAge to fetchUserAge"
@@ -344,7 +344,7 @@ claude "add TypeScript type annotations to all functions in src/utils/"
 
 Batch related items into one request, up to about 10. Beyond that, Claude may lose track or make mistakes, requiring costly correction turns (a rule of thumb, not a measured limit).
 
-**Worked example:** each turn you avoid saves one cache read of the whole context plus that turn's output. At a 50K-token context on Opus 5.5 that is $0.01 per avoided turn in cache reads ($0.005 on Sonnet 5.5), so twelve one-file turns collapsed into one save about $0.11 before output (computed: 50,000 x $0.20/1M = $0.01, x 11 avoided turns; Sonnet 5.5 reads at $0.10/1M, [Anthropic pricing page](https://platform.claude.com/docs/en/about-claude/pricing)).
+**Worked example:** each turn you avoid saves one cache read of the whole context plus that turn's output. At a 50K-token context on Opus 5.6 that is $0.01 per avoided turn in cache reads ($0.005 on Sonnet 5.6), so twelve one-file turns collapsed into one save about $0.11 before output (computed: 50,000 x $0.20/1M = $0.01, x 11 avoided turns; Sonnet 5.6 reads at $0.10/1M, [Anthropic pricing page](https://platform.claude.com/docs/en/about-claude/pricing)).
 
 ---
 
@@ -360,7 +360,7 @@ Turn 4: "Can you also add password strength indicator?"
 Turn 5: "Make it responsive"
 Turn 6: "Add loading state during submission"
 
-Total: 6 turns, $0.079 (Sonnet 5.5)
+Total: 6 turns, $0.079 (Sonnet 5.6)
 ```
 
 Each turn re-reads the growing conversation history and the modified file. By turn 6, Claude is processing all previous turns plus the file content.
@@ -376,7 +376,7 @@ Turn 1: "Create a login form with:
   - Responsive layout (mobile-first)
   - Error messages for invalid inputs"
 
-Total: 2 turns, $0.038 (Sonnet 5.5)
+Total: 2 turns, $0.038 (Sonnet 5.6)
 ```
 
 **Savings: 51%** for the same output (computed at the calculator defaults at the top of this guide: $0.038 vs $0.079; the turn counts are illustrative).
@@ -391,7 +391,7 @@ Before sending a prompt, ask yourself:
 4. **What are the edge cases?** (error states, empty states, loading states)
 5. **What should it NOT do?** (no tests, no storybook, no extra files)
 
-Spend 60 seconds writing a complete prompt. It saves the extra turns: $0.04 per task in the example above on Sonnet 5.5, twice that on Opus 5.5, and more in a longer session, where every extra turn reads a bigger context.
+Spend 60 seconds writing a complete prompt. It saves the extra turns: $0.04 per task in the example above on Sonnet 5.6, twice that on Opus 5.6, and more in a longer session, where every extra turn reads a bigger context.
 
 ### The Pre-Prompt Checklist
 
@@ -428,7 +428,7 @@ When Claude asks a clarifying question, it costs you:
 2. **Your answer turn**: Input (full history + question + your answer) + Output (next action)
 3. **Potential follow-up questions**: The cycle continues
 
-A single clarification loop adds at least one extra request: a cache read of the whole context, plus the new exchange and its output. At a 50K-token context that is $0.01 of cache read on Opus 5.5 ($0.005 on Sonnet 5.5) before output and thinking, and $0.04 at 200K. The bigger risk is the wait: if you take longer than the cache TTL to answer (five minutes on an API key), the next request re-writes the whole context instead, $0.25 at 50K on Opus 5.5 (computed: 50,000 x $0.20/1M read vs 50,000 x $5/1M write, [Anthropic pricing page](https://platform.claude.com/docs/en/about-claude/pricing)).
+A single clarification loop adds at least one extra request: a cache read of the whole context, plus the new exchange and its output. At a 50K-token context that is $0.01 of cache read on Opus 5.6 ($0.005 on Sonnet 5.6) before output and thinking, and $0.04 at 200K. The bigger risk is the wait: if you take longer than the cache TTL to answer (five minutes on an API key), the next request re-writes the whole context instead, $0.25 at 50K on Opus 5.6 (computed: 50,000 x $0.20/1M read vs 50,000 x $5/1M write, [Anthropic pricing page](https://platform.claude.com/docs/en/about-claude/pricing)).
 
 ### How to Eliminate Clarification Loops
 
@@ -478,7 +478,7 @@ This single CLAUDE.md entry removes the clarification turns it answers in advanc
 
 ### Check Availability First
 
-The task-tracking tools are no longer on by default for every model. Since Claude Code v2.1.268 the task tools (`TaskCreate`, `TaskGet`, `TaskUpdate`, `TaskList`) are provided by default only on Opus 4.7, Sonnet 4.6, Haiku 4.5 and earlier models, and `TodoWrite` is off by default in their favor (`CLAUDE_CODE_ENABLE_TASKS=0` brings it back where the tools exist). On the current lineup (Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable) Claude Code leaves them out, because on newer models Claude keeps track of multi-step work without a written checklist and the tools' definitions and reminders take up context. To use them anyway, export `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` or name a tool in `--allowedTools` ([tools reference](https://code.claude.com/docs/en/tools-reference#task-tool-availability), read 2026-11-01). On current models an instruction such as "use TodoWrite" in your CLAUDE.md or prompt therefore adds nothing unless you opt in, and the opt-in costs the context the tools occupy. The rest of this section applies to sessions that have the tools.
+The task-tracking tools are no longer on by default for every model. Since Claude Code v2.1.268 the task tools (`TaskCreate`, `TaskGet`, `TaskUpdate`, `TaskList`) are provided by default only on Opus 4.7, Sonnet 4.6, Haiku 4.5 and earlier models, and `TodoWrite` is off by default in their favor (`CLAUDE_CODE_ENABLE_TASKS=0` brings it back where the tools exist). On the current lineup (Opus 5.6, Sonnet 5.6, Haiku 5.5, Fable) Claude Code leaves them out, because on newer models Claude keeps track of multi-step work without a written checklist and the tools' definitions and reminders take up context. To use them anyway, export `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` or name a tool in `--allowedTools` ([tools reference](https://code.claude.com/docs/en/tools-reference#task-tool-availability), read 2026-11-01; the [changelog](https://code.claude.com/docs/en/changelog) limits them to older models, which leaves out 5.6, read 2026-12-22). On current models an instruction such as "use TodoWrite" in your CLAUDE.md or prompt therefore adds nothing unless you opt in, and the opt-in costs the context the tools occupy. The rest of this section applies to sessions that have the tools.
 
 ### The Problem: Lost Context in Long Tasks
 
@@ -547,7 +547,7 @@ Total: 5 turns, no wasted reads
 
 The `/compact` command tells Claude Code to compress the conversation history. It summarizes previous turns into a compact form, dramatically reducing the input tokens for subsequent turns.
 
-- **Automatic trigger** (Anthropic's docs): Claude Code auto-compacts when the context nears the window, at about **967K tokens** by default on 1M-window models (Fable, Sonnet 5 and later, Haiku 5.5, Opus 4.7 and later). `/autocompact` sets the point anywhere from 100K to 1M and is saved per model since v2.1.288 (2026-10-02); subagents get their own `autoCompactWindow` since v2.1.296 (2026-10-09) ([model-config page](https://code.claude.com/docs/en/model-config), [changelog](https://code.claude.com/docs/en/changelog)).
+- **Automatic trigger** (Anthropic's docs): Claude Code auto-compacts when the context nears the auto-compact window, near **400K tokens** by default on current 1M-window models (Fable, Sonnet 5 and later, Haiku 5.5, Opus 4.7 and later) since v2.1.334, rolling out; `/autocompact 1M` restores about 967K. `/autocompact` sets the point anywhere from 100K to 1M and is saved per model since v2.1.288 (2026-10-02); subagents get their own `autoCompactWindow` since v2.1.296 (2026-10-09) ([model-config page](https://code.claude.com/docs/en/model-config), [changelog](https://code.claude.com/docs/en/changelog)).
 
 - **Idle compaction** (since v2.1.299): a conversation of 200K or more tokens left idle about 54 minutes is compacted before its one-hour cache expires, so your next message sends a summary instead of the whole history. It needs the one-hour TTL and auto-compaction on. `CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` sets the minimum (default 200,000, floor 100,000), and `"idleCompaction": false` or the `/config` row (v2.1.302+) turns it off; VS Code and the desktop app's Code tab got it in v2.1.314 ([settings reference](https://code.claude.com/docs/en/settings-reference#idlecompaction), [changelog](https://code.claude.com/docs/en/changelog), read 2026-11-01).
 
@@ -575,7 +575,7 @@ So compact **before** a break, not after one. The TTL is one hour for the main c
 
 Starting fresh is cheapest when the old conversation is large and its cache has gone cold, but `/clear` also drops the task state. A handoff keeps it: before a break or a `/clear`, ask Claude for a brief of at most 40 lines (goal, what is done, what is next, files touched, open questions, commands to re-run) and give it to the new session. [templates/commands/handoff.md](../templates/commands/handoff.md) is a `/handoff` command that writes the brief to `.claude/handoff.md` and also prints it in chat, so it works with no hook; the opt-in [hooks/handoff-loader.sh](../hooks/handoff-loader.sh) loads it back after a `/clear` ([hooks/README.md](../hooks/README.md) lists when it loads and what it refuses). Add `.claude/handoff.md` to `.gitignore`. The pattern is inspired by [Continuous-Claude-v3](https://github.com/parcadei/Continuous-Claude-v3)'s handoff loop (MIT); the single file, its size cap and the loader's guards are this repo's design.
 
-What it saves, computed on Opus 5.5 at the 5-minute cache rates ($5.00 per 1M written, $0.20 read). The session size is the example payload in Anthropic's [hooks reference](https://code.claude.com/docs/en/hooks#sessionstart-input) (read 2026-11-03), a resume with `context_tokens: 182340` after 90 minutes, not a measured session (the example names `claude-opus-5` and estimates $1.1396, which is 182,340 x $6.25/1M, Opus 5's 5-minute write rate; the table reprices it at Opus 5.5). The fresh session's 20,000-token prefix (system prompt, tools, CLAUDE.md) and the 1,500-token handoff are assumptions:
+What it saves, computed on Opus 5.6 at the 5-minute cache rates ($5.00 per 1M written, $0.20 read). The session size is the example payload in Anthropic's [hooks reference](https://code.claude.com/docs/en/hooks#sessionstart-input) (read 2026-11-03), a resume with `context_tokens: 182340` after 90 minutes, not a measured session (the example names `claude-opus-5` and estimates $1.1396, which is 182,340 x $6.25/1M, Opus 5's 5-minute write rate; the table reprices it at Opus 5.6). The fresh session's 20,000-token prefix (system prompt, tools, CLAUDE.md) and the 1,500-token handoff are assumptions:
 
 | Step | Resume the old session | Fresh session plus handoff |
 |------|------------------------|----------------------------|
@@ -588,7 +588,7 @@ What it saves, computed on Opus 5.5 at the 5-minute cache rates ($5.00 per 1M wr
 - **Warm**: resuming is cheaper at first. The fresh start is $0.138 behind after its first request ($0.108 + $0.066 - $0.036) and catches up after about 4.3 more turns ($0.138 / $0.032), so it pays only if the task runs on and the old detail is not needed.
 - **Late handoff**: asked for after the TTL, the handoff request itself re-writes the whole old conversation, $0.912 here, which wipes out the saving. Write it before you step away.
 
-On the 1-hour TTL (a subscription's main conversation within plan usage) every write costs 1.6x these figures ($8.00 vs $5.00 per 1M on Opus 5.5), the cache stays warm for an hour instead of five minutes, and you pay in plan allowance rather than dollars.
+On the 1-hour TTL (a subscription's main conversation within plan usage) every write costs 1.6x these figures ($8.00 vs $5.00 per 1M on Opus 5.6), the cache stays warm for an hour instead of five minutes, and you pay in plan allowance rather than dollars.
 
 Check what Claude Code already does before adding a step: since v2.1.304 Pro and Max users are warned when resuming would take a noticeable share of the 5-hour limit, and can start a new conversation that looks the old one up when you refer to it ([Guide 09](09-subscription-value.md#usage-allowance-model)); [idle compaction](#how-compact-works) summarizes a 200K+ conversation before its one-hour cache expires; and `/compact` with a focus hint keeps a summary inside the same session. The opt-in cache guard ([hooks/cache-guard.sh](../hooks/cache-guard.sh)) reads the resume payload and, when the cache has likely expired and the context is at least `CACHE_GUARD_MIN_TOKENS` (default 50,000), says what re-caching the old conversation will cost before the first request. A handoff adds the most when you `/clear` between tasks, or work on the 5-minute TTL (API key, cloud provider, usage credits).
 
@@ -644,7 +644,7 @@ With /compact after every 10 turns:
 - /compact: Compressed again
 - Turns 21-30: Start with small context
 
-**Computed:** at the calculator defaults at the top of this guide, those two compactions make the 30-turn session about 6% *more* expensive on Opus 5.5 or Sonnet 5.5 ($0.789 vs $0.742 on Opus 5.5): the history they remove was already billing at the cache-read rate, and each 2K summary bills as output. On an 80-turn session, compacting every 20 turns saves about 20% ($2.02 vs $2.51 on Opus 5.5). Compact long sessions, and compact for focus; on short ones it does not pay.
+**Computed:** at the calculator defaults at the top of this guide, those two compactions make the 30-turn session about 6% *more* expensive on Opus 5.6 or Sonnet 5.6 ($0.789 vs $0.742 on Opus 5.6): the history they remove was already billing at the cache-read rate, and each 2K summary bills as output. On an 80-turn session, compacting every 20 turns saves about 20% ($2.02 vs $2.51 on Opus 5.6). Compact long sessions, and compact for focus; on short ones it does not pay.
 
 **Measured elsewhere:** compaction cut cost 32% and pruning stale tool results 39% on Anthropic's long triage run, and saved nothing on short loops ([cost-optimization guide](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence)). In Anthropic's [cookbook](https://platform.claude.com/cookbook/cost-optimization-cost-optimization) loop, compaction cut 16% and jagged pruning 29%.
 
@@ -705,7 +705,7 @@ Use Haiku for commit messages since they are simple summarization tasks.
 ### The Real Cost of Auto-Commit
 
 ```
-50 changes/day x $0.0124/commit (Sonnet 5.5) = $0.62/day = $13.60/month
+50 changes/day x $0.0124/commit (Sonnet 5.6) = $0.62/day = $13.60/month
 
 With manual commits at logical boundaries:
 10 commits/day x $0.0042/commit (Haiku 5.5) = $0.04/day = $0.91/month
@@ -713,7 +713,7 @@ With manual commits at logical boundaries:
 Savings: $12.69/month per developer
 ```
 
-Computed at the calculator defaults at the top of this guide, 22 working days. A Sonnet 5.5 commit turn is the average turn of a 30-turn session ($0.371 / 30). A Haiku 5.5 commit through a `model: haiku` command switches model mid-session, so Haiku writes the whole context to its own cache first: 31,250 tokens (the average prompt) x $0.125/1M + 500 output x $0.50/1M = $0.0042. That is still below the Sonnet 5.5 turn, which pays $10/1M for its output and $2.50/1M to write the new exchange, while Haiku 5.5 writes the whole context for $0.125/1M as long as the prompt stays under 100K. On legacy Haiku 4.5 the same switch costs $0.042 per commit ($1.25/1M write), more than staying on Sonnet 5.5: $9.14/month for the manual-commit line.
+Computed at the calculator defaults at the top of this guide, 22 working days. A Sonnet 5.6 commit turn is the average turn of a 30-turn session ($0.371 / 30). A Haiku 5.5 commit through a `model: haiku` command switches model mid-session, so Haiku writes the whole context to its own cache first: 31,250 tokens (the average prompt) x $0.125/1M + 500 output x $0.50/1M = $0.0042. That is still below the Sonnet 5.6 turn, which pays $10/1M for its output and $2.50/1M to write the new exchange, while Haiku 5.5 writes the whole context for $0.125/1M as long as the prompt stays under 100K. On legacy Haiku 4.5 the same switch costs $0.042 per commit ($1.25/1M write), more than staying on Sonnet 5.6: $9.14/month for the manual-commit line.
 
 ---
 
@@ -723,7 +723,7 @@ The most cost-effective Claude Code technique is knowing when not to use it at a
 
 ### Tasks That Are Cheaper to Do Manually
 
-| Task | Claude Code Cost (one Sonnet 5.5 turn) | Manual Time | Verdict |
+| Task | Claude Code Cost (one Sonnet 5.6 turn) | Manual Time | Verdict |
 |------|:--------------------------------------:|:-----------:|---------|
 | Change one line of code | $0.012 | 10 seconds | **Manual** |
 | Rename a local variable (1 file) | $0.012 | 15 seconds (IDE rename) | **Manual** |
@@ -732,7 +732,7 @@ The most cost-effective Claude Code technique is knowing when not to use it at a
 | Delete a file | $0.012 | 2 seconds | **Manual** |
 | Add a blank line | $0.012 | 1 second | **Manual** |
 
-> Computed at the calculator defaults at the top of this guide: each of these is one turn, priced as the average turn of a 30-turn Sonnet 5.5 session ($0.371 / 30 = $0.012). As the first turn of a fresh session it is $0.029, because that turn writes the whole 9,500-token prompt to the cache; on Opus 5.5 a fresh one-turn session is $0.0575 (9,500 x $5/1M + 500 x $20/1M). Manual times are illustrative.
+> Computed at the calculator defaults at the top of this guide: each of these is one turn, priced as the average turn of a 30-turn Sonnet 5.6 session ($0.371 / 30 = $0.012). As the first turn of a fresh session it is $0.029, because that turn writes the whole 9,500-token prompt to the cache; on Opus 5.6 a fresh one-turn session is $0.0575 (9,500 x $5/1M + 500 x $20/1M). Manual times are illustrative.
 
 **Rule of thumb**: If you can do it faster than typing the prompt, do it manually. Claude Code's minimum cost per turn is about $0.0014 on Haiku 5.5 ($0.014 on legacy Haiku 4.5): a one-turn session at the calculator defaults at the top of this guide writes a 9,500-token prompt to the cache and returns 500 output tokens. If the task takes under 30 seconds to do manually, it is not worth the token cost or the latency of waiting for a response.
 
@@ -800,13 +800,13 @@ Here is what a cost-optimized Claude Code session looks like in practice. The ph
 
 | Approach | Turns | Avg Cost/Turn | Total |
 |----------|:-----:|:-------------:|:-----:|
-| Unoptimized (all Opus 5.5, no planning, no batching) | 25 | $0.024 | $0.61 |
-| Partially optimized (Sonnet 5.5 default, some planning) | 18 | $0.012 | $0.21 |
-| Fully optimized (Sonnet 5.5, planning and batching cut it to 12 turns) | 12 | $0.012 | $0.14 |
+| Unoptimized (all Opus 5.6, no planning, no batching) | 25 | $0.024 | $0.61 |
+| Partially optimized (Sonnet 5.6 default, some planning) | 18 | $0.012 | $0.21 |
+| Fully optimized (Sonnet 5.6, planning and batching cut it to 12 turns) | 12 | $0.012 | $0.14 |
 
-**Fully optimized is 76% cheaper** than the unoptimized approach, for the same end result (computed at the calculator defaults at the top of this guide: $0.144 vs $0.606; on legacy Opus 5 the unoptimized session is $0.92 and the gap is 84%). About two-thirds of the saving is the model price, Sonnet 5.5 at half Opus 5.5's rate; the rest is the turn count, which is illustrative. `/compact` is left out: one compaction at turn 6 would make this 12-turn session 19% dearer (computed, see [Cost Impact](#cost-impact)).
+**Fully optimized is 76% cheaper** than the unoptimized approach, for the same end result (computed at the calculator defaults at the top of this guide: $0.144 vs $0.606; on legacy Opus 5 the unoptimized session is $0.92 and the gap is 84%). About two-thirds of the saving is the model price, Sonnet 5.6 at half Opus 5.6's rate; the rest is the turn count, which is illustrative. `/compact` is left out: one compaction at turn 6 would make this 12-turn session 19% dearer (computed, see [Cost Impact](#cost-impact)).
 
-One Opus-specific caveat for the per-turn numbers above: on Opus 5.5 adaptive thinking is always on and reasoning tokens bill as output at $20/MTok; effort (default `medium`) is the only control. And prompts written for an older model make the new one over-work: in Anthropic's published run, prompts written for Opus 4.8 cost 36% more per ticket on Opus 5 for no accuracy gain, and audited they were 14% cheaper and more accurate. Opus 5 also self-verifies on its own, so a carried-over "double-check your work" instruction pays twice. Re-audit CLAUDE.md when you change models, or your per-turn cost ($0.024 on Opus 5.5 at the calculator defaults) drifts upward on its own.
+One Opus-specific caveat for the per-turn numbers above: on Opus 5.6 adaptive thinking is always on and reasoning tokens bill as output at $20/MTok; effort (default `medium`) is the only control. And prompts written for an older model make the new one over-work: in Anthropic's published run, prompts written for Opus 4.8 cost 36% more per ticket on Opus 5 for no accuracy gain, and audited they were 14% cheaper and more accurate. Opus 5 also self-verifies on its own, so a carried-over "double-check your work" instruction pays twice. Re-audit CLAUDE.md when you change models, or your per-turn cost ($0.024 on Opus 5.6 at the calculator defaults) drifts upward on its own.
 
 ---
 
@@ -817,7 +817,7 @@ One Opus-specific caveat for the per-turn numbers above: on Opus 5.5 adaptive th
 | Plan mode before implementation | No published figure | None (built-in) |
 | Subagent delegation | No Claude Code figure (cookbook loop: 78%) | Low (CLAUDE.md update) |
 | Custom commands for repetitive tasks | No published figure (commands load only when invoked and keep the cache) | Medium (one-time setup) |
-| Batch operations | $0.01 per avoided turn at 50K context (Opus 5.5) | None (habit change) |
+| Batch operations | $0.01 per avoided turn at 50K context (Opus 5.6) | None (habit change) |
 | Front-loaded requirements | No published figure | None (habit change) |
 | Eliminate clarification loops | No published figure | Low (better prompts) |
 | TodoWrite for multi-step work | No published figure; off by default on current models | None (built-in on older models, opt-in on current ones) |

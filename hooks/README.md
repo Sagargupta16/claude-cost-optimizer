@@ -59,7 +59,7 @@ Logs estimated token count and cost for each tool call to a daily log file. Help
 
 - Estimates input/output tokens by tool type (Read, Edit, Bash, Agent, etc.)
 - Reads `tool_name` and `session_id` from the JSON on stdin (Claude Code sets no per-tool environment variables)
-- Logs each call with timestamp, tool name, token estimate, and cost; prices by `COST_LOGGER_MODEL`, then `ANTHROPIC_MODEL`, then Opus 5.5 (hook input carries no model)
+- Logs each call with timestamp, tool name, token estimate, and cost; prices by `COST_LOGGER_MODEL`, then `ANTHROPIC_MODEL`, then Opus 5.6 (hook input carries no model)
 - Warns at 50 and 100 tool calls in a session to suggest a refresh
 - Never blocks -- informational only
 - Review logs at `${TMPDIR:-/tmp}/claude-cost-log/session-YYYYMMDD-<session_id>.log`

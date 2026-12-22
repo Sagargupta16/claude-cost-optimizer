@@ -61,7 +61,7 @@ past `--max-cost-usd`, and after three errors in a row. `--resume --out <folder>
 |------|---------|
 | `--dry-run` | Print the plan, the run count and the cost cap; call nothing |
 | `--yes`, `--max-cost-usd N`, `--cli-version V` | All three are required for a real run |
-| `--model KEY` | `opus-5-5` (default), `sonnet-5-5` or `haiku-5-5`, the rate.py `MODELS` key. One model per invocation |
+| `--model KEY` | `opus-5-5` (default, the first run set in METHOD.md), `opus-5-6`, `sonnet-5-6`, `sonnet-5-5` or `haiku-5-5`, the rate.py `MODELS` key. One model per invocation |
 | `--model-id ID` | The id for `claude --model` when the platform's differs from the API id |
 | `--effort LEVEL` | `medium` by default, identical in every arm |
 | `--arms`, `--cases` | Comma lists. Default: the six arms and all eight cases |

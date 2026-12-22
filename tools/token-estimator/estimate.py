@@ -31,13 +31,13 @@ except ImportError:
     sys.exit(1)
 
 
-# Claude model pricing per 1M tokens (verified 2026-11-10; Fable 5.2 released 2026-11-09)
-# NOTE: 1M context on Fable 5.2/Fable 5.1/Fable 5/Opus 5.5/Opus 5/Opus 4.8/4.7/4.6/Sonnet 5.5/Sonnet 5/Sonnet 4.6
+# Claude model pricing per 1M tokens (verified 2026-12-22; Opus 5.6 and Sonnet 5.6 released 2026-12-21)
+# NOTE: 1M context on Fable 5.2/Fable 5.1/Fable 5/Opus 5.6/5.5/Opus 5/Opus 4.8/4.7/4.6/Sonnet 5.6/5.5/Sonnet 5/Sonnet 4.6
 # is billed at standard rates (no long-context premium). The old "2x over 200K" pricing
 # only applied to Opus 4.1 and older.
 # NOTE: cache_hit has three multipliers: 0.1x input by default, 0.025x on Fable 5.2 /
-# Mythos 5.2 ($0.20/MTok) and Fable 5.1 / Mythos 5.1 ($0.25/MTok), and 0.05x on Opus 5.5 ($0.20/MTok) and Sonnet 5.5
-# ($0.10/MTok since 2026-10-07). Never derive a cache rate as input * 0.1.
+# Mythos 5.2 ($0.20/MTok) and Fable 5.1 / Mythos 5.1 ($0.25/MTok), and 0.05x on Opus 5.6 and 5.5 ($0.20/MTok) and
+# Sonnet 5.6 and 5.5 ($0.10/MTok). Never derive a cache rate as input * 0.1.
 # NOTE: Haiku 5.5 is priced by prompt length. "long_prompt" holds the rates a
 # request pays when its prompt is over "threshold" tokens; calculate_cost picks
 # the tier from the size of one request, not from a multi-turn total.
@@ -54,9 +54,9 @@ MODEL_PRICING = {
         "tokenizer_overhead": 1.3,
         "name": "Fable 5.2",
         "note": (
-            "Most capable widely released model (released 2026-11-09). 2x Opus 5.5 pricing "
+            "Most capable widely released model (released 2026-11-09). 2x Opus 5.6 and 5.5 pricing "
             "(Fable 5.1 was 2.5x), 20% below Fable 5.1, and cache reads are $0.20/MTok -- "
-            "0.025x base input, the same rate as Opus 5.5. Always-on adaptive thinking; Fast "
+            "0.025x base input, the same rate as Opus 5.6 and 5.5. Always-on adaptive thinking; Fast "
             "Mode at 2x ($16/$80, see fast_mode_fable); no Priority Tier; Batch $4/$20. "
             "Forced tool_choice returns 400."
         ),
@@ -90,9 +90,25 @@ MODEL_PRICING = {
         "output": 20.00,
         "cache_hit": 0.20,
         "tokenizer_overhead": 1.3,
-        "name": "Opus 5.5",
+        "name": "Opus 5.6",
         "note": (
             "Anthropic's recommended starting model for most workloads (released "
+            "2026-12-21). $4/$20, the same rates as Opus 5.5, with cache reads at "
+            "$0.20/MTok, 0.05x base input (95% off). Adaptive thinking is always on "
+            "and reasoning tokens bill as output; effort defaults to medium. Requires "
+            "30-day data retention unless eligible for zero data retention. No fast "
+            "mode on the Claude API (Google Cloud only). Batch $2/$10. Minimum "
+            "cacheable prompt is 512 tokens."
+        ),
+    },
+    "opus_5_5": {
+        "input": 4.00,
+        "output": 20.00,
+        "cache_hit": 0.20,
+        "tokenizer_overhead": 1.3,
+        "name": "Opus 5.5 (legacy)",
+        "note": (
+            "Superseded by Opus 5.6 at the same rates; not deprecated (released "
             "2026-09-22). $4/$20 -- 20% below Opus 5 (Opus 4.5 made the earlier cut, "
             "$15/$75 to $5/$25) -- with cache reads at $0.20/MTok, 0.05x base input (95% off). "
             "Adaptive thinking is always on (thinking disabled and budget_tokens both "
@@ -109,7 +125,7 @@ MODEL_PRICING = {
         "name": "Opus 5 (legacy)",
         "note": (
             "Previous Opus-tier flagship (GA 2026-07-24), moved to legacy by the Opus "
-            "5.5 launch; Opus 5.5 is 20% cheaper per token. Same posted rate as Opus "
+            "5.5 launch; Opus 5.6 and 5.5 are 20% cheaper per token. Same posted rate as Opus "
             "4.8, but thinking is ON by default and reasoning tokens bill as output, so "
             "the effective cost runs higher until you lower output_config.effort. "
             "Minimum cacheable prompt is 512 tokens."
@@ -123,7 +139,8 @@ MODEL_PRICING = {
         "name": "Opus 4.8 (legacy)",
         "note": (
             "Same price as Opus 5. Still the server-side fallback target for Opus 5 "
-            "cyber-classifier refusals. Minimum cacheable prompt is 1,024 tokens."
+            "cyber-classifier refusals. Fast Mode was removed on 2026-11-30. "
+            "Minimum cacheable prompt is 1,024 tokens."
         ),
     },
     "opus_4_7": {
@@ -145,9 +162,24 @@ MODEL_PRICING = {
         "output": 10.00,
         "cache_hit": 0.10,
         "tokenizer_overhead": 1.3,
-        "name": "Sonnet 5.5",
+        "name": "Sonnet 5.6",
         "note": (
-            "Current Sonnet-tier flagship (released 2026-09-28). Same $2/$10 and "
+            "Current Sonnet-tier flagship (released 2026-12-21). Same rates and "
+            "tokenizer as Sonnet 5.5. Adaptive thinking is always on and effort "
+            "defaults to medium (Sonnet 5.5: high). In Anthropic's testing it cost "
+            "around 10% more than Sonnet 5.5 at default levels in Claude Code; low "
+            "effort costs less than medium. Batch $1/$5."
+        ),
+    },
+    "sonnet_5_5": {
+        "input": 2.00,
+        "output": 10.00,
+        "cache_hit": 0.10,
+        "tokenizer_overhead": 1.3,
+        "name": "Sonnet 5.5 (legacy)",
+        "note": (
+            "Superseded by Sonnet 5.6 at the same rates; not deprecated (released "
+            "2026-09-28). Same $2/$10 and "
             "tokenizer as Sonnet 5, with cache reads at $0.10 (0.05x, cut from $0.20 on "
             "2026-10-07), half Sonnet 5's; half the price of Opus 5.5. Minimum cacheable prompt drops to 512 tokens. Adaptive "
             "thinking on by default (effort defaults to high, recalibrated); thinking "
@@ -216,8 +248,9 @@ MODEL_PRICING = {
         "note": (
             "Generally available since 2026-10-15 (no beta header) on the Claude API, "
             "Google Cloud (Anthropic managed) and Foundry on Azure. 2x Opus 5.5's own base "
-            "rate ($8/$40), which undercuts the $10/$50 Fast rate on Opus 5 and 4.8 "
-            "(fast_mode_opus_5)."
+            "rate ($8/$40), which undercuts the $10/$50 Fast rate on Opus 5 "
+            "(fast_mode_opus_5). Opus 5.6 has no generally available fast mode on the "
+            "Claude API (Google Cloud only)."
         ),
     },
     "fast_mode_fable": {
@@ -238,10 +271,10 @@ MODEL_PRICING = {
         "output": 50.00,
         "cache_hit": None,
         "tokenizer_overhead": 1.3,
-        "name": "Opus 5 / 4.8 (Fast Mode)",
+        "name": "Opus 5 (Fast Mode)",
         "note": (
-            "Research preview (beta header fast-mode-2026-02-01); Opus 4.8 Fast Mode is "
-            "removed on 2026-11-30. Flat 2x standard Opus 5 / 4.8 rates ($10/$50), "
+            "Research preview (beta header fast-mode-2026-02-01); Opus 4.8 Fast Mode was "
+            "removed on 2026-11-30. Flat 2x standard Opus 5 rates ($10/$50), "
             "Claude API + Managed Agents. Not available with Batch API. "
             "The old 6x tier is gone: Opus 4.7 errors on speed=fast, and Opus 4.6 "
             "silently runs standard speed at standard rates."
@@ -525,15 +558,16 @@ def main():
         default=None,
         help=(
             "Show cost for a specific model only (default: show all). "
-            "'opus' is Opus 5.5, the recommended default Opus. Use 'opus_5', "
+            "'opus' is Opus 5.6, the recommended default Opus. Use 'opus_5_5', 'opus_5', "
             "'opus_4_8', 'opus_4_7', or 'opus_4_6' for legacy Opus pricing. "
             "'fable' is Fable 5.2; 'fable_5_1' is legacy Fable 5.1 ($10/$50). "
-            "'sonnet' is Sonnet 5.5; 'sonnet_5' is legacy Sonnet 5 at the same rate. "
+            "'sonnet' is Sonnet 5.6; 'sonnet_5_5' and 'sonnet_5' are legacy Sonnet "
+            "5.5 and 5 at the same input and output rates. "
             "'haiku' is Haiku 5.5 (tiered at 100K prompt tokens); 'haiku_4_5' is legacy "
             "Haiku 4.5. Use "
             "'fast_mode' for Opus 5.5 Fast Mode ($8/$40), 'fast_mode_fable' for "
             "Fable 5.2 Fast Mode ($16/$80) or 'fast_mode_opus_5' for "
-            "Opus 5 / 4.8 Fast Mode ($10/$50); all are 2x their own base rate (the "
+            "Opus 5 Fast Mode ($10/$50); all are 2x their own base rate (the "
             "old 6x tier no longer exists)."
         ),
     )

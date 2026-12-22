@@ -80,6 +80,6 @@
   cl100k tokens over 2,048 lines of its CLAUDE.md files): 3,000 tokens, 90,000 sent
   over 30 turns
   Difference: 2,740 tokens per request, 82,200 per session = $0.16/session if nothing
-  were cached (Sonnet 5.5, $2/1M input)
+  were cached (Sonnet 5.6, $2/1M input)
   With Claude Code's prompt caching (warm cache) that is about $0.015: the 2,740 extra
   tokens are written once at $2.50/1M (1.25x) and read 29 times at $0.10/1M (0.05x) -->

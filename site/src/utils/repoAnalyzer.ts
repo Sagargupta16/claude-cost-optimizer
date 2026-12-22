@@ -749,7 +749,7 @@ function asObject(value: unknown): JsonObject {
 }
 
 // Auto-compact windows are token counts from 100,000 to 1,000,000, and only one under
-// the 1M default bounds context growth. MCP tool results are capped at 25,000 tokens by
+// 1M counts as bounding context growth. MCP tool results are capped at 25,000 tokens by
 // default. On these providers the `haiku` alias is Haiku 4.5, not Haiku 5.5. (Settings,
 // env-vars and model-config references, read 2026-11-03.)
 const WINDOW_MIN = 100_000
@@ -784,7 +784,7 @@ function modelFamily(model: unknown): string | null {
   return MODEL_FAMILIES.find((family) => text.includes(family)) ?? null
 }
 
-/** An auto-compact window under the 1M default: top-level, per model, or the env variable. */
+/** An auto-compact window under 1M: top-level, per model, or the env variable. */
 function windowSet(s: JsonObject): boolean {
   const values = [settingTokens(s.autoCompactWindow)]
   for (const conf of Object.values(asObject(s.modelSettings))) {
@@ -816,7 +816,7 @@ function haikuWindowFinding(): string {
   const tier = base.longPrompt
   if (!tier) return ''
   const usd = (n: number) => `$${n.toFixed(2)}`
-  return `The pinned model is Haiku 5.5 with no auto-compact window. It auto-compacts at about 967K tokens by default (code.claude.com/docs/en/model-config, read 2026-11-03), but a request whose prompt is over ${tier.threshold.toLocaleString('en-US')} tokens pays ${usd(tier.inputPer1M)}/${usd(tier.outputPer1M)} per 1M on the whole request instead of ${usd(base.inputPer1M)}/${usd(base.outputPer1M)}, ${Math.round(tier.inputPer1M / base.inputPer1M)}x. Run /autocompact 100k in a Haiku 5.5 session, or set "modelSettings": {"claude-haiku-5-5": {"autoCompactWindow": 100000}}; the docs do not say how far below a 100K window compaction starts.`
+  return `The pinned model is Haiku 5.5 with no auto-compact window. It auto-compacts near 400K tokens by default (code.claude.com/docs/en/model-config, read 2026-12-22), but a request whose prompt is over ${tier.threshold.toLocaleString('en-US')} tokens pays ${usd(tier.inputPer1M)}/${usd(tier.outputPer1M)} per 1M on the whole request instead of ${usd(base.inputPer1M)}/${usd(base.outputPer1M)}, ${Math.round(tier.inputPer1M / base.inputPer1M)}x. Run /autocompact 100k in a Haiku 5.5 session, or set "modelSettings": {"claude-haiku-5-5": {"autoCompactWindow": 100000}}; the docs do not say how far below a 100K window compaction starts.`
 }
 
 /**
@@ -852,7 +852,7 @@ export function settingsFindings(s: JsonObject): string[] {
  */
 export function computeCostControls(s: Record<string, unknown>): boolean {
   // Reasoning tokens bill at the output rate. Claude Code defaults to "medium"
-  // on Opus 5.5, Sonnet 5.5 and Haiku 5.5 and "high" on most other models, so
+  // on Opus 5.6, Sonnet 5.6, Opus 5.5, Sonnet 5.5 and Haiku 5.5 and "high" on most other models, so
   // pinning low or medium is the biggest lever here after model choice.
   const effort = s.effortLevel
   if (typeof effort === 'string' && ['low', 'medium'].includes(effort.trim().toLowerCase())) {
@@ -864,7 +864,7 @@ export function computeCostControls(s: Record<string, unknown>): boolean {
     return true
   }
   // Fast Mode is a flat 2x on input and output. alwaysThinkingEnabled: false is
-  // not counted: it has no effect on the always-thinking 5.5 and Fable models.
+  // not counted: it has no effect on the always-thinking 5.5, 5.6 and Fable models.
   if (s.fastMode === false || s.fastModePerSessionOptIn === true) return true
   // The closest real analogue of a spend cap: an enforced allowlist can keep
   // Opus- and Fable-tier models out of a project entirely.
@@ -1322,7 +1322,7 @@ function configRecommendations(r: RecommendationInput): string[] {
     }
     if (!r.settings.hasCostControls) {
       recs.push(
-        'Add cost controls Claude Code actually reads. There is no spend-cap setting, so maxMonthlyCost and budgetCap are silently ignored: use "effortLevel": "medium" (reasoning tokens bill as output), "maxEffortLevel": "high" (caps effort on every provider), "fastMode": false (declines the flat 2x) or "fastModePerSessionOptIn": true, "autoCompactEnabled": true, "autoCompactWindow" under 1000000 (compacts sooner than the ~967K default), "enforceAvailableModels" with "availableModels" to keep Opus- and Fable-tier models out, or in "env": MAX_MCP_OUTPUT_TOKENS under 25000, or CLAUDE_CODE_SUBAGENT_MODEL with CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1. A real spend ceiling needs a PreToolUse hook, not a setting.',
+        'Add cost controls Claude Code actually reads. There is no spend-cap setting, so maxMonthlyCost and budgetCap are silently ignored: use "effortLevel": "medium" (reasoning tokens bill as output), "maxEffortLevel": "high" (caps effort on every provider), "fastMode": false (declines the flat 2x) or "fastModePerSessionOptIn": true, "autoCompactEnabled": true, "autoCompactWindow" under 400000 (compacts sooner than the near-400K default), "enforceAvailableModels" with "availableModels" to keep Opus- and Fable-tier models out, or in "env": MAX_MCP_OUTPUT_TOKENS under 25000, or CLAUDE_CODE_SUBAGENT_MODEL with CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1. A real spend ceiling needs a PreToolUse hook, not a setting.',
       )
     }
     recs.push(...r.settings.findings)

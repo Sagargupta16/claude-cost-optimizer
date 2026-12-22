@@ -82,7 +82,7 @@ If you want to help but don't know where to start, here are specific things we n
 | Data | Use tables over bullet lists for comparisons |
 | Code blocks | Always tag the language: ` ```bash `, ` ```python `, ` ```json ` |
 | Links | Relative paths for internal links: `guides/02-context-optimization.md` |
-| Numbers | Be specific and sourced: "cost per session fell from $1.84 to $1.21 over 5 sessions (/usage)" or "cache reads bill 0.05x on Opus 5.5 (pricing page)", not "saves 30-50%" |
+| Numbers | Be specific and sourced: "cost per session fell from $1.84 to $1.21 over 5 sessions (/usage)" or "cache reads bill 0.05x on Opus 5.6 (pricing page)", not "saves 30-50%" |
 | Tone | Direct and practical, not marketing copy |
 
 ### Python (for tools)

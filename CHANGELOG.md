@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.21.0] - 2026-12-22
+
+Claude Opus 5.6 and Claude Sonnet 5.6 are added. Both launched on 2026-12-21 at the same rates as their 5.5 versions, so 5.5 becomes legacy with no price change. The weekly pricing-drift job flagged the launch in [#80](https://github.com/Sagargupta16/claude-cost-optimizer/issues/80), and this release clears it. Every fact was read from a live Anthropic page on 2026-12-22.
+
+### Added
+- **Claude Opus 5.6** (`claude-opus-5-6`, Bedrock `global.anthropic.claude-opus-5-6`, released 2026-12-21, earliest retirement 2027-12-21) in the pricing tables, guides, tools and the web calculator.
+  - **$4/$20 per 1M**, the same as Opus 5.5 on every rate: cache read $0.20 (0.05x), 5m write $5, 1h write $8, Batch $2/$10. 1M context, 128K output, min cacheable prompt 512.
+  - Requires 30-day data retention unless the organization is eligible for zero data retention. Opus 5.5 has no such requirement.
+  - Microsoft Foundry: hosted on Anthropic only.
+  - **Fast Mode ($8/$40) on Claude Models on Google Cloud only.** It is not generally available on the Claude API.
+- **Claude Sonnet 5.6** (`claude-sonnet-5-6`, Bedrock `global.anthropic.claude-sonnet-5-6`, released 2026-12-21, earliest retirement 2027-12-21).
+  - **$2/$10 per 1M**, the same as Sonnet 5.5 on every rate: cache read $0.10 (0.05x), 5m write $2.50, 1h write $4, Batch $1/$5.
+  - Default effort is `medium` (Sonnet 5.5's was `high`).
+  - Thinking can't be turned off: `between_tools`, which Sonnet 5.5 accepts, returns 400.
+  - In Anthropic's testing it pulls more tools into context and cost around 10% more than Sonnet 5.5 at default levels in Claude Code.
+- **Both models:** thinking is always on, no 300K batch output, and editing earlier turns returns a 400 by default. Claude Code needs v2.1.354 or later.
+- **Legacy keys for 5.5:** `opus-5.5` and `sonnet-5.5` in the MCP server, VS Code extension and usage-analyzer, `opus_5_5` and `sonnet_5_5` in token-estimator.
+- **cost-mode eval harness** accepts `--model opus-5-6` and `--model sonnet-5-6`. The default stays `opus-5-5`, the first run set declared in `benchmarks/METHOD.md`.
+
+### Changed
+- **Bare `opus` and `sonnet` keys now mean 5.6** in token-estimator, the MCP server, the VS Code extension, usage-analyzer and `hooks/cost-logger.sh`.
+- **Claude Code aliases:** from v2.1.354, `opus` and `sonnet` resolve to 5.6 on the Anthropic API, Claude Platform on AWS, Bedrock, Google Cloud and Foundry. This ends the earlier warning that `sonnet` meant Sonnet 4.5 on Bedrock, Google Cloud and Foundry; some Bedrock regions, Mantle and the Claude apps gateway can still give an older model, and a saved `opus` alias with fast mode on stays on Opus 5.5. `haiku` is unchanged.
+- **Saved picks:** saved Opus 5.5 and Sonnet 5.5 picks move to 5.6, while model IDs written in settings stay. Effort and the auto-compact window saved for 5.5 do not carry over.
+- **Opus 5.5 and Sonnet 5.5 are legacy** (still Active, not deprecated). claude-rate's migration suggestions point to 5.6, and `claude-rate --usage` now counts 5.5 spend as legacy.
+- **Agentic `max_tokens` guidance** in the cost-mode skill is 128,000 for Opus 5.6 (was 64,000), per Anthropic's Opus 5.6 prompting guide.
+- **Claude Code's default auto-compact window** on current 1M-window models is near 400K since v2.1.334 (rolling out; compaction runs at about 367K), not about 967K. `/autocompact 1M` restores about 967K. The guides, cheatsheet, cost-mode skill and grader messages now say so. The graders' auto-compact signal is unchanged and still counts any window under 1,000,000.
+- **claude-rate `--usage`** still bills Opus 4.8 Fast Mode requests recorded before its removal at 2x, and from Claude Code v2.1.347 no longer counts an effort change on Bedrock or Google Cloud model IDs as a cache break.
+- claude-rate 0.4.2; the pricing verified date is 2026-12-22.
+
+### Lifecycle
+- Opus 4.5 is deprecated (2026-11-23) and retires on the Claude API on 2027-01-22.
+- Sonnet 4.5 was retired on the Claude API on 2026-11-30. It is still on Bedrock, deprecated.
+- Opus 4.8 Fast Mode was removed on 2026-11-30. Opus 4.8 itself stays Active.
+- Sonnet 4.6 left Claude Code's model list on Pro, Max and Ultra on 2026-12-17; `--model claude-sonnet-4-6` still works.
+
 ## [1.20.0] - 2026-11-10
 
 Claude Fable 5.2 is added. It launched on 2026-11-09 as the most capable widely released model, and it costs less than the Fable model it replaces. Mythos 5.2 comes with it, and Fable 5.1 and Mythos 5.1 become legacy. The weekly pricing-drift job caught the launch by itself: it opened [#73](https://github.com/Sagargupta16/claude-cost-optimizer/issues/73) on 2026-11-09, and this release clears it. Every fact was read from a live Anthropic page on 2026-11-10.

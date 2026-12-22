@@ -6,8 +6,8 @@ effort: medium
 tools: Read, Grep, Glob, Bash
 maxTurns: 25
 # Notes from claude-cost-optimizer templates/agents (YAML comments; Claude Code ignores them).
-# model: sonnet is Sonnet 5.5 on the Claude API. On Bedrock, Google Cloud and Foundry the sonnet
-#   alias still resolves to Sonnet 4.5, so pin ANTHROPIC_DEFAULT_SONNET_MODEL to a Sonnet 5.5 id there.
+# model: sonnet is Sonnet 5.6 from Claude Code v2.1.354. Mantle, gateways and some Bedrock regions can
+#   give an older Sonnet, so pin ANTHROPIC_DEFAULT_SONNET_MODEL to the id you want there.
 # This file picks one model on purpose. A reviewer that reads a whole diff is not a Haiku job: past 100K
 #   prompt tokens Haiku 5.5 prices the whole request at 5x its low-tier rates.
 # Bash is here for read-only git commands; the body below tells the agent to run nothing else.
