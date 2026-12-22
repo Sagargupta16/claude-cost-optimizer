@@ -13,7 +13,7 @@ Ready-to-submit entries for popular Claude Code awesome lists. Each section incl
 **Entry to add**:
 
 ```markdown
-- [Claude Cost Optimizer](https://github.com/Sagargupta16/claude-cost-optimizer) - Strategies, benchmarks, templates, and CLI tools for reducing Claude Code costs, with every number sourced (cache reads at 5% of input on Opus 5.5, Haiku 5.5 at 1/40 of Opus 5.5 per token).
+- [Claude Cost Optimizer](https://github.com/Sagargupta16/claude-cost-optimizer) - Strategies, benchmarks, templates, and CLI tools for reducing Claude Code costs, with every number sourced (cache reads at 5% of input on Opus 5.6, Haiku 5.5 at 1/40 of Opus 5.6 per token).
 ```
 
 **PR title**: `Add Claude Cost Optimizer to resources`

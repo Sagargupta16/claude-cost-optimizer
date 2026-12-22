@@ -17,7 +17,7 @@ The first two items are **fixed overhead per turn**. The third **grows linearly*
 - A 300-line CLAUDE.md in the same session is loaded 30 times.
 - The difference compounds with every turn.
 
-> **Note on prompt caching**: Claude Code caches the whole unchanged prefix (system prompt, CLAUDE.md, earlier conversation turns) between turns. Cached tokens cost 90% less (95% on Opus 5.5 and Sonnet 5.5, 97.5% on Fable 5.2 and Fable 5.1) ([prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)). The token counts below are pre-cache (raw) values; after turn 1 every unchanged token, CLAUDE.md and history alike, bills at the cache-read rate ([Claude Code prompt caching](https://code.claude.com/docs/en/prompt-caching)), so the relative differences between sizes hold at that lower rate.
+> **Note on prompt caching**: Claude Code caches the whole unchanged prefix (system prompt, CLAUDE.md, earlier conversation turns) between turns. Cached tokens cost 90% less (95% on the Opus and Sonnet 5.5 and 5.6 models, 97.5% on Fable 5.2 and Fable 5.1) ([prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)). The token counts below are pre-cache (raw) values; after turn 1 every unchanged token, CLAUDE.md and history alike, bills at the cache-read rate ([Claude Code prompt caching](https://code.claude.com/docs/en/prompt-caching)), so the relative differences between sizes hold at that lower rate.
 
 ---
 
@@ -112,26 +112,26 @@ The tables below compute the impact of reading files of different sizes during a
 
 When Claude reads a file on turn 3 of a 10-turn session, that file's content stays in the conversation history for turns 3-10 (8 turns). Here is the input token overhead from that single file read:
 
-| File Size | Tokens per Turn | Turns in Context | Total Added Tokens | Added Cost (Sonnet 5.5) |
+| File Size | Tokens per Turn | Turns in Context | Total Added Tokens | Added Cost (Sonnet 5.6) |
 |:---------:|:---------------:|:----------------:|:------------------:|:---------------------:|
 | 1 KB | 250 | 8 | 2,000 | $0.004 |
 | 10 KB | 2,500 | 8 | 20,000 | $0.040 |
 | 100 KB | 25,000 | 8 | 200,000 | $0.400 |
 
-> A single 100 KB file read adds $0.40 to a Sonnet 5.5 session ($2/1M input, the same on legacy Sonnet 5; $0.60 on Sonnet 4.6 at $3/1M). With Opus 5.5 ($4/1M), that same read adds **$0.80** in propagated input costs ($1.00 on legacy Opus 5).
+> A single 100 KB file read adds $0.40 to a Sonnet 5.6 session ($2/1M input, the same on legacy Sonnet 5.5 and 5; $0.60 on Sonnet 4.6 at $3/1M). With Opus 5.6 ($4/1M), that same read adds **$0.80** in propagated input costs ($1.00 on legacy Opus 5).
 
 ### Multiple File Reads -- Compounding Effect
 
 Many tasks require Claude to read several files. Here is the total overhead when multiple files are read on turn 2 of a 10-turn session (9 turns of propagation):
 
-| Files Read | Total Tokens Added to Context | Propagated Over 9 Turns | Added Cost (Sonnet 5.5) | Added Cost (Opus 5.5) |
+| Files Read | Total Tokens Added to Context | Propagated Over 9 Turns | Added Cost (Sonnet 5.6) | Added Cost (Opus 5.6) |
 |:----------:|:-----------------------------:|:-----------------------:|:---------------------:|:-------------------:|
 | 3 x 1 KB | 750 | 6,750 | $0.01 | $0.03 |
 | 3 x 10 KB | 7,500 | 67,500 | $0.14 | $0.27 |
 | 1 x 10 KB + 1 x 100 KB | 27,500 | 247,500 | $0.50 | $0.99 |
 | 3 x 100 KB | 75,000 | 675,000 | $1.35 | $2.70 |
 
-Pre-cache input cost at $2/1M (Sonnet 5.5, and legacy Sonnet 5) and $4/1M (Opus 5.5). On legacy Opus 5 ($5/1M) each Opus figure is 25% higher.
+Pre-cache input cost at $2/1M (Sonnet 5.6, and legacy Sonnet 5.5 and 5) and $4/1M (Opus 5.6, and legacy Opus 5.5). On legacy Opus 5 ($5/1M) each Opus figure is 25% higher.
 
 ### File Read Optimization Strategies
 
@@ -151,8 +151,8 @@ Based on cost-efficiency data, here are guidelines for how many file reads to bu
 |-------|:------------------:|:-------------------:|:-------------------:|
 | Haiku 5.5 | 20+ (negligible cost) | 10-15 | 1-2 (delegate to subagent), and keep the prompt under 100K tokens or every token in the request pays 5x |
 | Haiku 4.5 (legacy) | 20+ (negligible cost) | 10-15 | 1-2 (delegate to subagent) |
-| Sonnet 5.5 | 15-20 | 5-10 | 1 (delegate to subagent) |
-| Opus 5.5 | 10-15 | 5-8 | 1-2 (delegate to subagent) |
+| Sonnet 5.6 | 15-20 | 5-10 | 1 (delegate to subagent) |
+| Opus 5.6 | 10-15 | 5-8 | 1-2 (delegate to subagent) |
 
 ---
 
@@ -160,7 +160,7 @@ Based on cost-efficiency data, here are guidelines for how many file reads to bu
 
 ### How Context Grows
 
-Claude Code uses the model's full context window: **1M tokens natively on Opus 5.5 and Opus 5 (at standard rates, no long-context premium), Opus 4.8, Opus 4.7, Sonnet 5.5 and Sonnet 5**, **1M on Haiku 5.5, which is not at one rate -- a request whose prompt is over 100K tokens pays $0.50/$2.50 instead of $0.10/$0.50**, **1M on Opus 4.6 and Sonnet 4.6 only through their `[1m]` variant** (200K without it; Opus 4.6 1M is included on Max, Ultra, Team and Enterprise and needs usage credits on Pro, and Sonnet 4.6 1M needs usage credits on every plan; [model configuration](https://code.claude.com/docs/en/model-config), read 2026-11-01), and **200K on Haiku 4.5 (legacy)**. As a session progresses, the context fills with conversation history. The figures below are **computed, not measured**: this repo's calculator defaults (3,500-token system prompt, 100-line CLAUDE.md at the measured 10 tokens per line (1,000 tokens, see Benchmark 1), 3,000 tokens of MCP tool definitions, one 2,000-token file read in context, 1,500 tokens of history added per turn, 500 output tokens per turn) on Sonnet 4.6, billed the way Claude Code caches a conversation: "the prefix is the entire previous request and only the latest exchange is new" ([Claude Code prompt caching](https://code.claude.com/docs/en/prompt-caching)). The fill column is a share of a 200K window, since most sessions stay well under the 1M cap.
+Claude Code uses the model's full context window: **1M tokens natively on Opus 5.6, Opus 5.5 and Opus 5 (at standard rates, no long-context premium), Opus 4.8, Opus 4.7, Sonnet 5.6, Sonnet 5.5 and Sonnet 5**, **1M on Haiku 5.5, which is not at one rate -- a request whose prompt is over 100K tokens pays $0.50/$2.50 instead of $0.10/$0.50**, **1M on Opus 4.6 and Sonnet 4.6 only through their `[1m]` variant** (200K without it; Opus 4.6 1M is included on Max, Ultra, Team and Enterprise and needs usage credits on Pro, and Sonnet 4.6 1M needs usage credits on every plan; [model configuration](https://code.claude.com/docs/en/model-config), read 2026-11-01; the 5.6 window sizes: [models overview](https://platform.claude.com/docs/en/about-claude/models/overview), read 2026-12-22), and **200K on Haiku 4.5 (legacy)**. As a session progresses, the context fills with conversation history. The figures below are **computed, not measured**: this repo's calculator defaults (3,500-token system prompt, 100-line CLAUDE.md at the measured 10 tokens per line (1,000 tokens, see Benchmark 1), 3,000 tokens of MCP tool definitions, one 2,000-token file read in context, 1,500 tokens of history added per turn, 500 output tokens per turn) on Sonnet 4.6, billed the way Claude Code caches a conversation: "the prefix is the entire previous request and only the latest exchange is new" ([Claude Code prompt caching](https://code.claude.com/docs/en/prompt-caching)). The fill column is a share of a 200K window, since most sessions stay well under the 1M cap.
 
 *Computed: prompt at turn n = 9,500 + (n - 1) x 1,500 tokens. Turn 1 writes the whole prompt to cache at $3.75/1M (1.25x). Every later turn reads the previous prompt at $0.30/1M (0.1x) and writes the 1,500 new tokens at $3.75/1M; output is 500 x $15/1M = $0.0075 per turn. Rates from [docs/pricing-data.md](../docs/pricing-data.md).*
 
@@ -245,7 +245,7 @@ Start a new Claude Code session when:
 
 *Computed with the Benchmark 3 formula: one 30-turn session vs three 10-turn sessions at the same defaults, 500 output tokens per turn in both.*
 
-> With prompt caching, splitting sessions sends far fewer tokens but saves less money, because the history it drops was billing at the cache-read rate. The same split saves 12% here, and 1.8% on Opus 5.5 or Sonnet 5.5, which read cache at 0.05x. An 80-turn day split into eight 10-turn sessions saves 40% on Sonnet 4.6 and 23% on Opus 5.5 or Sonnet 5.5 (computed, same defaults). For comparison, moving a task from Opus 5.5 to Haiku 5.5 cuts its per-token price 97.5% on prompts up to 100K tokens ([pricing page](https://platform.claude.com/docs/en/about-claude/pricing): $0.10 vs $4 input).
+> With prompt caching, splitting sessions sends far fewer tokens but saves less money, because the history it drops was billing at the cache-read rate. The same split saves 12% here, and 1.8% on Opus 5.6 or Sonnet 5.6, which read cache at 0.05x. An 80-turn day split into eight 10-turn sessions saves 40% on Sonnet 4.6 and 23% on Opus 5.6 or Sonnet 5.6 (computed, same defaults). For comparison, moving a task from Opus 5.6 to Haiku 5.5 cuts its per-token price 97.5% on prompts up to 100K tokens ([pricing page](https://platform.claude.com/docs/en/about-claude/pricing): $0.10 vs $4 input).
 
 The trade-off: each new session loses conversation history, so Claude may need to re-read some files. Re-reading a 2,000-token file in a new session costs $0.0075 on Sonnet 4.6 (written to cache at $3.75/1M); carrying 20 turns of history (30,000 tokens) costs $0.009 in cache reads on every later turn (30,000 x $0.30/1M).
 
@@ -295,7 +295,7 @@ With Haiku 5.5 instead of Haiku 4.5 for those 3 tasks, the Max Savings day costs
 
 ## Key Takeaways
 
-1. **Start new sessions for new tasks.** Splitting an 80-turn day into eight 10-turn sessions sends 76% fewer input tokens at this repo's calculator defaults (5.50M vs 1.30M). Claude Code bills unchanged history at the cache-read rate ([costs page](https://code.claude.com/docs/en/costs)), so the dollar saving is smaller: about 23% on Opus 5.5 or Sonnet 5.5 (40% on Sonnet 4.6, which reads cache at 0.1x) with a warm cache and 500 output tokens per turn (computed: calculator defaults, each turn reading the previous request from cache and writing only the new exchange at 1.25x).
+1. **Start new sessions for new tasks.** Splitting an 80-turn day into eight 10-turn sessions sends 76% fewer input tokens at this repo's calculator defaults (5.50M vs 1.30M). Claude Code bills unchanged history at the cache-read rate ([costs page](https://code.claude.com/docs/en/costs)), so the dollar saving is smaller: about 23% on Opus 5.6 or Sonnet 5.6 (40% on Sonnet 4.6, which reads cache at 0.1x) with a warm cache and 500 output tokens per turn (computed: calculator defaults, each turn reading the previous request from cache and writing only the new exchange at 1.25x).
 
 2. **Keep CLAUDE.md between 80-120 lines.** Below 80, you lose conventions and pay for follow-up turns. Above 150, you are paying for content that does not improve output quality.
 
@@ -305,4 +305,4 @@ With Haiku 5.5 instead of Haiku 4.5 for those 3 tasks, the Max Savings day costs
 
 5. **Tokens grow quadratically; with caching, cost grows close to linearly.** A 20-turn session sends 2.9x the tokens of a 10-turn session (475,000 vs 162,500) but costs 2.1x as much on Sonnet 4.6 ($0.42 vs $0.20, computed), because the re-sent history bills at the cache-read rate.
 
-6. **Prompt caching helps but does not eliminate the problem.** Caching bills the whole unchanged prefix (system prompt, CLAUDE.md and the conversation so far) at 0.1x input (0.05x on Opus 5.5 and Sonnet 5.5, 0.025x on Fable 5.2 and Fable 5.1). What still grows is the size of that prefix, so a long session pays a cache read of the full history on every turn ([costs page](https://code.claude.com/docs/en/costs): "a one-line question in a session that has been open all day still draws usage for the whole conversation").
+6. **Prompt caching helps but does not eliminate the problem.** Caching bills the whole unchanged prefix (system prompt, CLAUDE.md and the conversation so far) at 0.1x input (0.05x on the Opus and Sonnet 5.5 and 5.6 models, 0.025x on Fable 5.2 and Fable 5.1). What still grows is the size of that prefix, so a long session pays a cache read of the full history on every turn ([costs page](https://code.claude.com/docs/en/costs): "a one-line question in a session that has been open all day still draws usage for the whole conversation").

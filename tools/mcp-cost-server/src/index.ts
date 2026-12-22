@@ -8,11 +8,11 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 
 // -------------------------------------------------------------------
-// Pricing tables -- verified 2026-11-10
+// Pricing tables -- verified 2026-12-22
 //
 // cacheHitPerMillion has three multipliers: 0.1x input by default, 0.025x on
-// Fable 5.2 / Mythos 5.2 ($0.20/MTok) and Fable 5.1 / Mythos 5.1 ($0.25/MTok), and 0.05x on Opus 5.5 ($0.20/MTok) and
-// Sonnet 5.5 ($0.10/MTok since 2026-10-07). Always read the field; never derive it.
+// Fable 5.2 / Mythos 5.2 ($0.20/MTok) and Fable 5.1 / Mythos 5.1 ($0.25/MTok), and 0.05x on Opus 5.6 and 5.5
+// ($0.20/MTok) and Sonnet 5.6 and 5.5 ($0.10/MTok). Always read the field; never derive it.
 // longPrompt (Haiku 5.5 only): a request whose prompt is over `threshold` tokens,
 // cache reads and writes included, pays those rates on the whole request.
 // -------------------------------------------------------------------
@@ -33,22 +33,25 @@ interface ModelPricing {
 
 const PRICING: Record<string, ModelPricing> = {
   // "fable" = Fable 5.2 (released 2026-11-09), the most capable widely released model
-  // (2x Opus 5.5 rates, 20% below Fable 5.1, a 0.025x cache read). "fable-5.1" is legacy
+  // (2x Opus 5.6 rates, 20% below Fable 5.1, a 0.025x cache read). "fable-5.1" is legacy
   fable: { inputPerMillion: 8, outputPerMillion: 40, cacheHitPerMillion: 0.2, minCacheTokens: 512 },
   "fable-5.1": { inputPerMillion: 10, outputPerMillion: 50, cacheHitPerMillion: 0.25, minCacheTokens: 512 },
   "fable-5": { inputPerMillion: 10, outputPerMillion: 50, cacheHitPerMillion: 1, minCacheTokens: 512 },
-  // "opus" alias maps to Opus 5.5 (released 2026-09-22), the recommended default Opus:
-  // $4/$20, 20% below Opus 5, with a 0.05x cache read. Opus 5 is legacy at $5/$25.
+  // "opus" alias maps to Opus 5.6 (released 2026-12-21), the recommended default Opus:
+  // $4/$20, 20% below Opus 5, with a 0.05x cache read. "opus-5.5" is legacy Opus 5.5 at
+  // the same rates. Opus 5 is legacy at $5/$25.
   opus: { inputPerMillion: 4, outputPerMillion: 20, cacheHitPerMillion: 0.2, minCacheTokens: 512 },
+  "opus-5.5": { inputPerMillion: 4, outputPerMillion: 20, cacheHitPerMillion: 0.2, minCacheTokens: 512 },
   "opus-5": { inputPerMillion: 5, outputPerMillion: 25, cacheHitPerMillion: 0.5, minCacheTokens: 512 },
   "opus-4.8": { inputPerMillion: 5, outputPerMillion: 25, cacheHitPerMillion: 0.5, minCacheTokens: 1024 },
   "opus-4.7": { inputPerMillion: 5, outputPerMillion: 25, cacheHitPerMillion: 0.5, minCacheTokens: 2048 },
   "opus-4.6": { inputPerMillion: 5, outputPerMillion: 25, cacheHitPerMillion: 0.5, minCacheTokens: 4096 },
-  // "sonnet" = Sonnet 5.5 (released 2026-09-28): the same $2/$10 as Sonnet 5, a
-  // 512-token cache floor, and a $0.10 cache read (0.05x, cut on 2026-10-07). "sonnet-5"
-  // is legacy Sonnet 5 at its permanent $2/$10 (the scheduled rise to $3/$15 on
-  // 2026-09-01 was cancelled); Sonnet 4.6 stays at $3/$15
+  // "sonnet" = Sonnet 5.6 (released 2026-12-21): $2/$10, a 512-token cache floor and a
+  // $0.10 cache read (0.05x). "sonnet-5.5" is legacy Sonnet 5.5 at the same rates.
+  // "sonnet-5" is legacy Sonnet 5 at its permanent $2/$10 (the scheduled rise to $3/$15
+  // on 2026-09-01 was cancelled); Sonnet 4.6 stays at $3/$15
   sonnet: { inputPerMillion: 2, outputPerMillion: 10, cacheHitPerMillion: 0.1, minCacheTokens: 512 },
+  "sonnet-5.5": { inputPerMillion: 2, outputPerMillion: 10, cacheHitPerMillion: 0.1, minCacheTokens: 512 },
   "sonnet-5": { inputPerMillion: 2, outputPerMillion: 10, cacheHitPerMillion: 0.2, minCacheTokens: 1024 },
   "sonnet-4.6": { inputPerMillion: 3, outputPerMillion: 15, cacheHitPerMillion: 0.3, minCacheTokens: 1024 },
   // "haiku" = Haiku 5.5 (released 2026-10-07), priced by prompt length: $0.10/$0.50
@@ -64,7 +67,7 @@ const PRICING: Record<string, ModelPricing> = {
 };
 
 const MODEL_IDS = Object.keys(PRICING);
-const UNKNOWN_MODEL_HINT = `Use one of: ${MODEL_IDS.join(", ")} ("opus" is Opus 5.5, "opus-5" is legacy Opus 5, "sonnet" is Sonnet 5.5, "sonnet-5" is legacy Sonnet 5, "haiku" is Haiku 5.5, "haiku-4.5" is legacy Haiku 4.5, "fable" is Fable 5.2, "fable-5.1" is legacy Fable 5.1).`;
+const UNKNOWN_MODEL_HINT = `Use one of: ${MODEL_IDS.join(", ")} ("opus" is Opus 5.6, "opus-5.5" is legacy Opus 5.5, "opus-5" is legacy Opus 5, "sonnet" is Sonnet 5.6, "sonnet-5.5" is legacy Sonnet 5.5, "sonnet-5" is legacy Sonnet 5, "haiku" is Haiku 5.5, "haiku-4.5" is legacy Haiku 4.5, "fable" is Fable 5.2, "fable-5.1" is legacy Fable 5.1).`;
 
 // -------------------------------------------------------------------
 // Helpers
@@ -230,18 +233,19 @@ function sessionEstimate(args: {
   }
   if (model === "fable") {
     recommendations.push(
-      "Fable 5.2 costs 2x Opus 5.5 ($8/$40 vs $4/$20). Reserve it for demanding reasoning and long-horizon work; route routine work to Opus 5.5 or Sonnet 5.5."
+      "Fable 5.2 costs 2x Opus 5.6 ($8/$40 vs $4/$20). Reserve it for demanding reasoning and long-horizon work; route routine work to Opus 5.6 or Sonnet 5.6."
     );
   }
-  if (model === "opus") {
+  if (model === "opus" || model === "opus-5.5") {
+    const opusName = model === "opus" ? "Opus 5.6" : "Opus 5.5";
     recommendations.push(
-      "Opus 5.5 runs adaptive thinking always on (thinking disabled and budget_tokens both return 400), and reasoning tokens bill as output. Effort is the only control: it defaults to medium; lower output_config.effort for routine turns.",
-      "Switching to Sonnet 5.5 for routine tasks saves 50% per token ($2/$10 vs $4/$20) with comparable quality for most coding work."
+      `${opusName} runs adaptive thinking always on (thinking disabled and budget_tokens both return 400), and reasoning tokens bill as output. Effort is the only control: it defaults to medium; lower output_config.effort for routine turns.`,
+      "Switching to Sonnet 5.6 for routine tasks saves 50% per token ($2/$10 vs $4/$20) with comparable quality for most coding work."
     );
   }
   if (model === "opus-5") {
     recommendations.push(
-      "Opus 5 is legacy: Opus 5.5 costs 20% less per token ($4/$20 vs $5/$25), though thinking cannot be disabled there, so re-baseline after migrating. On Opus 5, adaptive thinking is on by default and reasoning tokens bill as output. Lower output_config.effort for routine turns, or set thinking to disabled (legal only at effort high or below)."
+      "Opus 5 is legacy: Opus 5.6 costs 20% less per token ($4/$20 vs $5/$25), though thinking cannot be disabled there, so re-baseline after migrating. On Opus 5, adaptive thinking is on by default and reasoning tokens bill as output. Lower output_config.effort for routine turns, or set thinking to disabled (legal only at effort high or below)."
     );
   }
 
@@ -346,7 +350,7 @@ server.setRequestHandler(ListToolsRequestSchema, () => ({
             type: "string",
             enum: MODEL_IDS,
             description:
-              'Claude model (default: sonnet). "opus" is Opus 5.5, "opus-5" is legacy Opus 5, "sonnet" is Sonnet 5.5, "sonnet-5" is legacy Sonnet 5, "fable" is Fable 5.2, "fable-5.1" is legacy Fable 5.1.',
+              'Claude model (default: sonnet). "opus" is Opus 5.6, "opus-5.5" is legacy Opus 5.5, "opus-5" is legacy Opus 5, "sonnet" is Sonnet 5.6, "sonnet-5.5" is legacy Sonnet 5.5, "sonnet-5" is legacy Sonnet 5, "fable" is Fable 5.2, "fable-5.1" is legacy Fable 5.1.',
           },
           turns: {
             type: "number",
@@ -372,7 +376,7 @@ server.setRequestHandler(ListToolsRequestSchema, () => ({
             type: "string",
             enum: MODEL_IDS,
             description:
-              'Claude model (default: sonnet). "opus" is Opus 5.5, "opus-5" is legacy Opus 5, "sonnet" is Sonnet 5.5, "sonnet-5" is legacy Sonnet 5, "fable" is Fable 5.2, "fable-5.1" is legacy Fable 5.1.',
+              'Claude model (default: sonnet). "opus" is Opus 5.6, "opus-5.5" is legacy Opus 5.5, "opus-5" is legacy Opus 5, "sonnet" is Sonnet 5.6, "sonnet-5.5" is legacy Sonnet 5.5, "sonnet-5" is legacy Sonnet 5, "fable" is Fable 5.2, "fable-5.1" is legacy Fable 5.1.',
           },
           claude_md_lines: {
             type: "number",
@@ -390,7 +394,7 @@ server.setRequestHandler(ListToolsRequestSchema, () => ({
     {
       name: "compare_models",
       description:
-        "Compare cost across Fable 5.2, Fable 5.1, Fable 5, Opus 5.5, legacy Opus snapshots (Opus 5, 4.8, 4.7, 4.6), Sonnet 5.5, Sonnet 5, Sonnet 4.6, Haiku 5.5, and legacy Haiku 4.5 for a given token count, treated as one request (so Haiku 5.5 pays its $0.50/$2.50 tier when input_tokens is over 100,000). Shows which model is cheapest and savings percentages.",
+        "Compare cost across Fable 5.2, Fable 5.1, Fable 5, Opus 5.6, legacy Opus snapshots (Opus 5.5, 5, 4.8, 4.7, 4.6), Sonnet 5.6, Sonnet 5.5, Sonnet 5, Sonnet 4.6, Haiku 5.5, and legacy Haiku 4.5 for a given token count, treated as one request (so Haiku 5.5 pays its $0.50/$2.50 tier when input_tokens is over 100,000). Shows which model is cheapest and savings percentages.",
       inputSchema: {
         type: "object" as const,
         properties: {

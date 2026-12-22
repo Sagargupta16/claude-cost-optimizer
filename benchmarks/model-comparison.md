@@ -1,6 +1,6 @@
 # Model Comparison Benchmarks
 
-> Opus 5.5 vs Sonnet 5.5 vs Haiku across five common task types (the Haiku runs are Haiku 4.5; Haiku 5.5 is not benchmarked yet). Find the best cost-to-quality ratio for each kind of work.
+> Opus vs Sonnet vs Haiku across five common task types (the runs are Opus 4.6, Sonnet 4.6 and Haiku 4.5; the 5.6 models and Haiku 5.5 are not benchmarked yet). Find the best cost-to-quality ratio for each kind of work.
 >
 > **Evidence:** the token counts are labelled as measured on Opus 4.6, Sonnet 4.6 and Haiku 4.5, but no run log or raw data is kept in this repo, so they cannot be re-checked; every dollar figure is computed from them with the no-cache formula, input x rate + output x rate (for example 24,200 x $5 + 3,800 x $25 per 1M = $0.22 on Opus 4.6). Not run under [METHOD.md](METHOD.md).
 
@@ -11,29 +11,35 @@
 | Fable 5.2 (highest capability) | $8.00 | $40.00 | 2x baseline |
 | Fable 5.1 (legacy) | $10.00 | $50.00 | 2.5x baseline |
 | Fable 5 (legacy) | $10.00 | $50.00 | 2.5x baseline |
-| Opus 5.5 (Opus flagship) | $4.00 | $20.00 | 1x (baseline) |
+| Opus 5.6 (Opus flagship) | $4.00 | $20.00 | 1x (baseline) |
+| Opus 5.5 (legacy) | $4.00 | $20.00 | 1x baseline |
 | Opus 5 (legacy) | $5.00 | $25.00 | 1.25x baseline |
 | Opus 4.8 (legacy) | $5.00 | $25.00 | 1.25x baseline |
 | Opus 4.7 (legacy) | $5.00 | $25.00 | 1.25x baseline |
 | Opus 4.6 (legacy) | $5.00 | $25.00 | 1.25x baseline |
-| Sonnet 5.5 (Sonnet flagship) | $2.00 | $10.00 | 2x cheaper |
+| Sonnet 5.6 (Sonnet flagship) | $2.00 | $10.00 | 2x cheaper |
+| Sonnet 5.5 (legacy) | $2.00 | $10.00 | 2x cheaper |
 | Sonnet 5 (legacy) | $2.00 | $10.00 | 2x cheaper |
 | Sonnet 4.6 | $3.00 | $15.00 | ~1.3x cheaper |
 | Haiku 5.5 (Haiku flagship), prompt <= 100K tokens | $0.10 | $0.50 | 40x cheaper |
 | Haiku 5.5 (Haiku flagship), prompt > 100K tokens | $0.50 | $2.50 | 8x cheaper |
 | Haiku 4.5 (legacy) | $1.00 | $5.00 | 4x cheaper |
 
-> **Historical note**: The numbers in the task-type sections below were measured on Opus 4.6, Sonnet 4.6, and Haiku 4.5, and stay attributed to those models. On Opus 4.8, Opus 4.7, Opus 5, Opus 5.5, Sonnet 5, and Sonnet 5.5, expect about 30% higher token counts for identical prompts (new tokenizer, Opus 4.7 and later; [Anthropic pricing page](https://platform.claude.com/docs/en/about-claude/pricing)), which is about 30% higher absolute cost for the same task at the same per-token rate. Haiku 5.5 likewise uses the newer tokenizer: the same text is ~30% more tokens than on Haiku 4.5. Fresh benchmark runs on Opus 5.5, Sonnet 5.5 and Haiku 5.5 are welcome contributions.
+> **Historical note**: The numbers in the task-type sections below were measured on Opus 4.6, Sonnet 4.6, and Haiku 4.5, and stay attributed to those models. On Opus 4.8, Opus 4.7, Opus 5, Opus 5.5, Opus 5.6, Sonnet 5, Sonnet 5.5, and Sonnet 5.6, expect about 30% higher token counts for identical prompts (new tokenizer, Opus 4.7 and later; [Anthropic pricing page](https://platform.claude.com/docs/en/about-claude/pricing)), which is about 30% higher absolute cost for the same task at the same per-token rate. Haiku 5.5 likewise uses the newer tokenizer: the same text is ~30% more tokens than on Haiku 4.5. Fresh benchmark runs on Opus 5.6, Sonnet 5.6 and Haiku 5.5 are welcome contributions.
 >
 > **Haiku 5.5 cost note**: Haiku 5.5 (released 2026-10-07) is the current Haiku and is not benchmarked here yet; every Haiku figure below is Haiku 4.5 (now legacy). It is the first model priced by prompt length: $0.10/$0.50 up to 100K prompt tokens, $0.50/$2.50 above. Each request is priced on its own, and its prompt length counts cache reads and writes, so a 100,001-token prompt pays 5x the input rate of a 100,000-token one. Per token that is 10x cheaper than Haiku 4.5 at <=100K and 2x above; with ~30% more tokens for the same text, roughly 7.7x (10 / 1.3) and 1.5x (2 / 1.3) per task. Adaptive thinking is on by default (effort `medium`).
 >
-> **Sonnet 5.5 cost note**: Sonnet 5.5 (released 2026-09-28) posts the same $2/$10 as Sonnet 5 and uses the same tokenizer; since 2026-10-07 its cache read is $0.10 (0.05x base input), half Sonnet 5's $0.20. Adaptive thinking is on by default (effort `high`; reasoning bills as output) and effort levels are recalibrated, so re-run your effort sweep rather than carrying a Sonnet 5 setting over. To stop up-front thinking on routine turns, send `thinking: {type: "between_tools"}` at `high` effort or below; `thinking: {type: "disabled"}` returns a 400. Fast Mode is not available.
+> **Sonnet 5.6 cost note**: Sonnet 5.6 (released 2026-12-21) posts the same rates as Sonnet 5.5 ($2/$10, cache read $0.10) and uses the same tokenizer. Thinking cannot be turned off (`between_tools` returns a 400) and effort defaults to `medium` (Sonnet 5.5: `high`). In Anthropic's testing it cost around 10% more than Sonnet 5.5 at default levels in Claude Code, and `low` effort costs less than `medium` ([prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6), read 2026-12-22). Fast Mode is not available.
 >
-> **Opus 5.5 cost note**: Opus 5.5 (released 2026-09-22) posts $4/$20, 20% below Opus 5, and reads cache at 0.05x base input. Adaptive thinking is **always on** (it cannot be disabled; reasoning bills as output) and effort defaults to `medium` (Opus 5: `high`), so re-baseline cost on your own tasks rather than scaling the Opus figures below by 0.8. Fast Mode is $8/$40 (2x its base), generally available since 2026-10-15 with no beta header ([fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode), read 2026-11-01).
+> **Opus 5.6 cost note**: Opus 5.6 (released 2026-12-21) posts the same rates as Opus 5.5 ($4/$20, cache read $0.20). Thinking is always on and effort defaults to `medium`. Fast Mode is not generally available for it on the Claude API ([fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode), read 2026-12-22).
 >
-> **Opus 5 cost warning**: Opus 5 (GA 2026-07-24, now legacy) posts the same $5/$25 as Opus 4.8, but adaptive thinking is **on by default** and reasoning tokens bill as output at the normal output rate. An untuned Opus 5 run therefore costs more than the same task on Opus 4.8 at identical posted rates. Tune `output_config.effort` (`low`/`medium`/`high`/`xhigh`/`max`, default `high`) down for routine work before comparing cost figures. Fast Mode ($10/$50, a flat 2x) is a research preview on Opus 5 and Opus 4.8, on the Claude API only and with the `fast-mode-2026-02-01` beta header; Opus 4.8's fast mode is deprecated (2026-10-30) and removed on 2026-11-30, after which `speed: "fast"` on `claude-opus-4-8` returns an error with no fallback ([fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode), read 2026-11-01). Opus 5.5 supports it at $8/$40 with no beta header.
+> **Sonnet 5.5 cost note** (legacy): Sonnet 5.5 (released 2026-09-28) posts the same $2/$10 as Sonnet 5 and uses the same tokenizer; since 2026-10-07 its cache read is $0.10 (0.05x base input), half Sonnet 5's $0.20. Adaptive thinking is on by default (effort `high`; reasoning bills as output) and effort levels are recalibrated, so re-run your effort sweep rather than carrying a Sonnet 5 setting over. To stop up-front thinking on routine turns, send `thinking: {type: "between_tools"}` at `high` effort or below; `thinking: {type: "disabled"}` returns a 400. Fast Mode is not available.
 >
-> **Fable 5.2** (released 2026-11-09, $8/$40, 20% below legacy Fable 5.1's $10/$50) is not benchmarked here yet -- for the same token counts it is 1.6x every $5/$25 Opus cost figure below ($8 / $5) and 2x Opus 5.5 ($8 / $4); legacy Fable 5.1 and Fable 5 ($10/$50, Fable 5 GA 2026-06-09) double the $5/$25 figures (2.5x Opus 5.5). For task-routing purposes, treat it as a tier above Opus reserved for work where Opus 5.5 quality is insufficient; Anthropic's [models overview](https://platform.claude.com/docs/en/about-claude/models/overview), read 2026-11-10, still says to start with Opus 5.5 for most workloads and points to Fable 5.2 for demanding reasoning and long-horizon agentic work, when Opus 5.5 at higher effort still falls short. Benchmark contributions welcome.
+> **Opus 5.5 cost note** (legacy): Opus 5.5 (released 2026-09-22) posts $4/$20, 20% below Opus 5, and reads cache at 0.05x base input. Adaptive thinking is **always on** (it cannot be disabled; reasoning bills as output) and effort defaults to `medium` (Opus 5: `high`), so re-baseline cost on your own tasks rather than scaling the Opus figures below by 0.8. Fast Mode is $8/$40 (2x its base), generally available since 2026-10-15 with no beta header ([fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode), read 2026-11-01).
+>
+> **Opus 5 cost warning**: Opus 5 (GA 2026-07-24, now legacy) posts the same $5/$25 as Opus 4.8, but adaptive thinking is **on by default** and reasoning tokens bill as output at the normal output rate. An untuned Opus 5 run therefore costs more than the same task on Opus 4.8 at identical posted rates. Tune `output_config.effort` (`low`/`medium`/`high`/`xhigh`/`max`, default `high`) down for routine work before comparing cost figures. Fast Mode ($10/$50, a flat 2x) is a research preview on Opus 5, on the Claude API only and with the `fast-mode-2026-02-01` beta header; Opus 4.8's fast mode was removed on 2026-11-30, and `speed: "fast"` on `claude-opus-4-8` now returns an error ([fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode), read 2026-12-22). Opus 5.5 supports it at $8/$40 with no beta header.
+>
+> **Fable 5.2** (released 2026-11-09, $8/$40, 20% below legacy Fable 5.1's $10/$50) is not benchmarked here yet -- for the same token counts it is 1.6x every $5/$25 Opus cost figure below ($8 / $5) and 2x Opus 5.6 and 5.5 ($8 / $4); legacy Fable 5.1 and Fable 5 ($10/$50, Fable 5 GA 2026-06-09) double the $5/$25 figures (2.5x Opus 5.6). For task-routing purposes, treat it as a tier above Opus reserved for work where Opus 5.6 quality is insufficient; Anthropic's [models overview](https://platform.claude.com/docs/en/about-claude/models/overview), read 2026-12-22, says to start with Opus 5.6 for most workloads and points to Fable 5.2 for demanding reasoning and long-horizon agentic work, or when Opus 5.6 at higher effort still falls short. Benchmark contributions welcome.
 
 ## How to Read This
 
@@ -70,9 +76,9 @@ All three models handle mechanical refactoring equally well. Token counts are ne
 
 | | Recommendation |
 |---------|----------------|
-| **Best Value** | Haiku 5.5 -- 40x cheaper per token than Opus 5.5 when the prompt stays at or under 100K tokens (8x above); the 5/5 quality above was measured on Haiku 4.5, which is 4x cheaper than Opus 5.5 |
+| **Best Value** | Haiku 5.5 -- 40x cheaper per token than Opus 5.6 when the prompt stays at or under 100K tokens (8x above); the 5/5 quality above was measured on Haiku 4.5, which is 4x cheaper than Opus 5.6 |
 | **Best Quality** | Tie -- all models score 5/5 |
-| **Avoid** | Opus 5.5 -- paying Opus rates ($0.22 in the Opus 4.6 run above) for a task Haiku 4.5 did for $0.05 is wasteful |
+| **Avoid** | Opus 5.6 -- paying Opus rates ($0.22 in the Opus 4.6 run above) for a task Haiku 4.5 did for $0.05 is wasteful |
 
 > **Rule of thumb**: If a task can be described as "find X, replace with Y" or "apply this mechanical change," Haiku is always the right choice.
 
@@ -101,8 +107,8 @@ This task involves moderate complexity -- TypeScript generics, multiple interact
 
 | | Recommendation |
 |---------|----------------|
-| **Best Value** | Sonnet 5.5 -- 2x cheaper than Opus 5.5 per token ($2/$10 vs $4/$20), nearly equal quality (4/5), one minor fix |
-| **Best Quality** | Opus 5.5 -- perfect output, zero iterations needed |
+| **Best Value** | Sonnet 4.6 -- 0.6x Opus 4.6's per-token price ($3/$15 vs $5/$25), nearly equal quality (4/5), one minor fix |
+| **Best Quality** | Opus 4.6 -- perfect output, zero iterations needed |
 | **Avoid** | Haiku 4.5 for complex components -- follow-up turns erode cost savings and quality suffers |
 
 > **Rule of thumb**: For components with complex types, state logic, or multiple interaction patterns, Sonnet is the sweet spot. Use Opus when the cost of getting it wrong (rework time) exceeds the $0.23 premium.
@@ -132,8 +138,8 @@ Bug investigation is where model intelligence matters most. The task requires re
 
 | | Recommendation |
 |---------|----------------|
-| **Best Value** | Sonnet 5.5 -- finds the primary issue quickly, reasonable cost, acceptable that it needs a nudge for the secondary issue |
-| **Best Quality** | Opus 5.5 -- finds both causes in a single investigation pass |
+| **Best Value** | Sonnet 4.6 -- finds the primary issue quickly, reasonable cost, acceptable that it needs a nudge for the secondary issue |
+| **Best Quality** | Opus 4.6 -- finds both causes in a single investigation pass |
 | **Avoid** | Haiku 4.5 for debugging -- low accuracy means more developer time spent steering, which defeats the purpose |
 
 > **Rule of thumb**: For bug investigation, model intelligence directly translates to fewer turns and better hypotheses. Opus pays for itself if the bug is complex. Sonnet is good for straightforward bugs. Haiku is only suitable for "the error message tells you exactly what's wrong" situations.
@@ -163,8 +169,8 @@ Architecture planning requires the model to reason about system design, anticipa
 
 | | Recommendation |
 |---------|----------------|
-| **Best Value** | Sonnet 5.5 -- covers 90% of what Opus produces at 57% of the cost |
-| **Best Quality** | Opus 5.5 -- the plan is production-ready without modification |
+| **Best Value** | Sonnet 4.6 -- covers 90% of what Opus produces at 57% of the cost |
+| **Best Quality** | Opus 4.6 -- the plan is production-ready without modification |
 | **Avoid** | Haiku 4.5 -- output requires so much developer augmentation that it saves neither time nor money |
 
 > **Rule of thumb**: For architecture and design tasks, Opus produces plans you can hand directly to a developer (or to Claude for implementation). Sonnet produces good first drafts that need minor refinement. Haiku produces outlines, not plans.
@@ -204,8 +210,8 @@ Architecture planning requires the model to reason about system design, anticipa
 
 | | Recommendation |
 |---------|----------------|
-| **Best Value** | Sonnet 5.5 -- catches the high-impact issues at 56% of Opus's cost |
-| **Best Quality** | Opus 5.5 -- catches subtle correctness issues that could become production bugs |
+| **Best Value** | Sonnet 4.6 -- catches the high-impact issues at 56% of Opus's cost |
+| **Best Quality** | Opus 4.6 -- catches subtle correctness issues that could become production bugs |
 | **Avoid** | Haiku 4.5 for security/correctness review -- missing critical issues makes it counterproductive |
 
 > **Rule of thumb**: Use Opus for code reviews involving security, caching, concurrency, or financial logic. Use Sonnet for general code review. Haiku can review formatting and style compliance, but not logic.
@@ -234,7 +240,7 @@ Another way to look at it -- quality points per dollar:
 | Architecture planning | 15.4 | **11.1** | 7.9 |
 | Code review | 42.9 | **21.1** | 14.7 |
 
-> Higher is better. Haiku dominates for simple tasks. Sonnet wins for everything else on a quality-per-dollar basis. Opus is now much closer in cost to Sonnet, making it a more viable choice when quality matters -- the per-token premium of Opus 5.5 over Sonnet 5.5 is only 2x (it was ~1.7x for the $5/$25 Opus models over Sonnet 4.6, and 5x before that).
+> Higher is better. Haiku dominates for simple tasks. Sonnet wins for everything else on a quality-per-dollar basis. Opus is now much closer in cost to Sonnet, making it a more viable choice when quality matters -- the per-token premium of Opus 5.6 over Sonnet 5.6 is only 2x (it was ~1.7x for the $5/$25 Opus models over Sonnet 4.6, and 5x before that).
 
 ---
 
@@ -245,14 +251,14 @@ Is the task mechanical (rename, format, simple find-and-replace)?
 ├── Yes → Use Haiku 5.5 (keep the prompt under 100K tokens)
 └── No
     ├── Does the task involve security, financial logic, or complex architecture?
-    │   ├── Yes → Use Opus 5.5
+    │   ├── Yes → Use Opus 5.6
     │   └── No
     │       ├── Is the task straightforward with clear requirements?
     │       │   ├── Yes → Use Haiku 5.5 (keep the prompt under 100K tokens)
-    │       │   └── No → Use Sonnet 5.5
+    │       │   └── No → Use Sonnet 5.6
     │       └── Are you on a tight budget?
-    │           ├── Yes → Use Sonnet 5.5 (with plan mode to reduce iterations)
-    │           └── No → Use Opus 5.5 (only 2x the per-token price of Sonnet 5.5)
+    │           ├── Yes → Use Sonnet 5.6 (with plan mode to reduce iterations)
+    │           └── No → Use Opus 5.6 (only 2x the per-token price of Sonnet 5.6)
 ```
 
 ### Practical Model Switching
@@ -264,13 +270,12 @@ In Claude Code, switch models per-task:
 claude --model haiku
 
 # Switch mid-session for a harder task (use /model command)
-# `sonnet` is Sonnet 5.5 on the Anthropic API but Sonnet 4.5 ($3/$15, 200K, deprecated) on
-# Bedrock, Google Cloud (Google managed, formerly Vertex AI) and Foundry, and Sonnet 4.6
-# on Claude Platform on AWS -- pin it there with ANTHROPIC_DEFAULT_SONNET_MODEL
+# `sonnet` is Sonnet 5.6 and `opus` is Opus 5.6 from Claude Code v2.1.354; Mantle, gateways
+# and some Bedrock regions can give an older version -- pin it there with
+# ANTHROPIC_DEFAULT_SONNET_MODEL / ANTHROPIC_DEFAULT_OPUS_MODEL
 # `haiku` is Haiku 5.5 on the Anthropic API (Claude Code v2.1.293+) but Haiku 4.5 on
 # Claude Platform on AWS, Bedrock, Google Cloud and Foundry -- pin ANTHROPIC_DEFAULT_HAIKU_MODEL
-# `opus` is Opus 5.5 everywhere except Foundry, where it is Opus 4.6
-# (code.claude.com/docs/en/model-config, read 2026-11-01)
+# (code.claude.com/docs/en/model-config, read 2026-12-22)
 /model sonnet
 
 # Or start separate sessions per model
@@ -289,4 +294,4 @@ Assuming 80 tasks per month with the distribution: 30% simple, 25% component/fea
 | Always Haiku (Haiku 4.5 measured) | $9.16 | Poor (for complex tasks) |
 | **Smart routing** (Haiku for simple, Sonnet for medium, Opus for critical) | **$23.90** | **Good to Excellent** |
 
-> Smart model routing saves **34%** versus always-Opus while maintaining high quality where it matters. Note that with current pricing, Opus 5.5 is only 2x more expensive per token than Sonnet 5.5, so the cost gap between strategies is narrower than it used to be. The main benefit of smart routing is using Haiku for simple tasks where all models perform equally. The Haiku figures in this table are Haiku 4.5 runs; Haiku 5.5 is not benchmarked yet.
+> Smart model routing saves **34%** versus always-Opus while maintaining high quality where it matters. Note that with current pricing, Opus 5.6 is only 2x more expensive per token than Sonnet 5.6, so the cost gap between strategies is narrower than it used to be. The main benefit of smart routing is using Haiku for simple tasks where all models perform equally. The Haiku figures in this table are Haiku 4.5 runs; Haiku 5.5 is not benchmarked yet.

@@ -51,28 +51,28 @@ When spawning subagents or the user asks for a task, suggest the cheapest model 
 | Task Type | Suggest | Thinking effort |
 |-----------|---------|-----------------|
 | Formatting, linting, renaming, imports, git ops | "This doesn't need an LLM -- use `prettier`/`eslint --fix`/`git` directly" | -- |
-| Single file: tests, docs, types, simple fixes | "Haiku 5.5 handles this at 1/40 the Opus 5.5 rate while the prompt stays under 100K tokens: `/model haiku`" | `low` for a rename-size change, else `medium` |
-| Multi-file feature work, debugging, code review | "Sonnet 5.5 is sufficient at half the Opus 5.5 rate: `/model sonnet`" | `medium` for a scoped feature, `high` for a bug fix |
-| Still on Sonnet 4.6 / 4.5 ($3/$15) | "Sonnet 5.5 is a third cheaper and caches from 512 tokens: `/model claude-sonnet-5-5`" | `medium` |
-| Architecture, complex refactors | Opus 5.5 (no suggestion needed, already justified) | `medium`, `high` where edge cases are likely |
-| Security audits | Opus 5.5 (no suggestion needed) | `max`; it can overthink, so test it on a sample first |
-| Routine work while on Fable 5.2 ($8/$40, 2x Opus 5.5) | "Opus 5.5 covers this at half the rate: `/model`, pick Opus 5.5". Keep Fable 5.2 for the hardest long-horizon work | `medium` |
-| Still on legacy Opus 5 or 4.x ($5/$25) | "Opus 5.5 is 20% cheaper per token: `/model`, pick Opus 5.5" | `medium` (Opus 5 defaulted to `high`) |
+| Single file: tests, docs, types, simple fixes | "Haiku 5.5 handles this at 1/40 the Opus 5.6 rate while the prompt stays under 100K tokens: `/model haiku`" | `low` for a rename-size change, else `medium` |
+| Multi-file feature work, debugging, code review | "Sonnet 5.6 is sufficient at half the Opus 5.6 rate: `/model sonnet`" | `medium` for a scoped feature, `high` for a bug fix |
+| Still on Sonnet 4.6 / 4.5 ($3/$15) | "Sonnet 5.6 is a third cheaper and caches from 512 tokens: `/model claude-sonnet-5-6`" | `medium` |
+| Architecture, complex refactors | Opus 5.6 (no suggestion needed, already justified) | `medium`, `high` where edge cases are likely |
+| Security audits | Opus 5.6 (no suggestion needed) | `max`; it can overthink, so test it on a sample first |
+| Routine work while on Fable 5.2 ($8/$40, 2x Opus 5.6) | "Opus 5.6 covers this at half the rate: `/model`, pick Opus 5.6". Keep Fable 5.2 for the hardest long-horizon work | `medium` |
+| Still on legacy Opus 5 or 4.x ($5/$25) | "Opus 5.6 is 20% cheaper per token: `/model`, pick Opus 5.6" | `medium` (Opus 5 defaulted to `high`) |
 
-Only suggest model or effort changes when it would save meaningful cost, and at a task boundary. Don't suggest on every turn. The effort column follows Anthropic's per-level table (Claude Code model config docs); `medium` is the default on Opus 5.5, Sonnet 5.5 and Haiku 5.5.
+Only suggest model or effort changes when it would save meaningful cost, and at a task boundary. Don't suggest on every turn. The effort column follows Anthropic's per-level table (Claude Code model config docs); `medium` is the default on Opus 5.6, Sonnet 5.6 and Haiku 5.5.
 
-`/model sonnet` and `/model haiku` mean Sonnet 5.5 and Haiku 5.5 only on the Anthropic API. On Bedrock, Google Cloud and Foundry they resolve to Sonnet 4.5 ($3/$15, 200K, deprecated) and Haiku 4.5 ($1/$5): suggest pinning with `ANTHROPIC_DEFAULT_SONNET_MODEL` / `ANTHROPIC_DEFAULT_HAIKU_MODEL` instead. Sonnet 5.5 cannot disable thinking either; its lowest setting is `between_tools` (no up-front thinking).
+From Claude Code v2.1.354, `/model sonnet` means Sonnet 5.6 (Mantle, gateways and some Bedrock regions can lag). `/model haiku` means Haiku 5.5 only on the Anthropic API, else Haiku 4.5 ($1/$5). Pin with `ANTHROPIC_DEFAULT_SONNET_MODEL` / `ANTHROPIC_DEFAULT_HAIKU_MODEL` instead. Sonnet 5.5 cannot disable thinking either; its lowest setting is `between_tools` (no up-front thinking), which Sonnet 5.6 rejects.
 
 Haiku 5.5 is priced by prompt length: $0.10/$0.50 up to 100,000 prompt tokens, $0.50/$2.50 above, on the whole request, and cache reads count toward the line. It stays cheapest on short subagent and classification calls; a long Haiku session that crosses 100K pays 5x per token from then on, so suggest `/compact` or a fresh subagent before that.
 
-Opus 5.5 ($4/$20, released 2026-09-22) is the recommended default Opus. Its adaptive thinking cannot be disabled and thinking bills as output, so brevity rules don't shrink it; effort does. Default effort is `medium`: suggest `/effort low` for routine turns, re-running only failures at `high` (Anthropic's published run on Opus 5.5: about 97% pass at about $0.17/task vs 95.3% at $0.29 with everything at `high`).
+Opus 5.6 ($4/$20, released 2026-12-21) is the recommended default Opus. Its adaptive thinking cannot be disabled and thinking bills as output, so brevity rules don't shrink it; effort does. Default effort is `medium`: suggest `/effort low` for routine turns, re-running only failures at `high` (Anthropic's published run on Opus 5.5: about 97% pass at about $0.17/task vs 95.3% at $0.29 with everything at `high`).
 
-After a model migration, suggest auditing the old prompts: prompts written for an older model make the new one over-work (Anthropic's published run: Opus 4.8 prompts cost 36% more per ticket on Opus 5, for no accuracy gain). `max_tokens` is a backstop, not a knob: keep 64,000 for agentic work (a 16,384 cap ended about a quarter of Opus 5.5's attempts on Anthropic's repository benchmark). Fast Mode bills a flat 2x ($8/$40 on Opus 5.5), comes out of usage credits on a subscription, and keeps a cache separate from standard speed, so each toggle can re-read the conversation uncached: turn it on at session start or not at all.
+After a model migration, suggest auditing the old prompts: prompts written for an older model make the new one over-work (Anthropic's published run: Opus 4.8 prompts cost 36% more per ticket on Opus 5, for no accuracy gain). `max_tokens` is a backstop, not a knob: set 128,000 for agentic coding on Opus 5.6 (a 16,384 cap ended about a quarter of Opus 5.5's attempts on Anthropic's repository benchmark). Fast Mode bills a flat 2x ($8/$40 on Opus 5.5; the Claude API has none for Opus 5.6), comes out of usage credits on a subscription, and keeps a cache separate from standard speed, so each toggle can re-read the conversation uncached: turn it on at session start or not at all.
 
 ## Session Awareness
 
 The prompt cache is what makes long sessions cheap. Protect it:
-- Session start: pick model and effort once. Switching model mid-task rebuilds the cache (each model has its own); effort changes keep it only on Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2 and 5.1 with an API key or subscription (not on Bedrock, Google Cloud's Agent Platform or a gateway)
+- Session start: pick model and effort once. Switching model mid-task rebuilds the cache (each model has its own); effort changes keep it only on Opus and Sonnet 5.5 or later, Haiku 5.5, Fable 5.1 or later with an API key or subscription (Bedrock, Google Cloud and gateways: v2.1.347 or later)
 - Between unrelated tasks: suggest `/clear` (costs nothing). With state to keep, first write a 40-line handoff file while the cache is still warm
 - After 20+ turns or at a natural break: suggest `/compact`. Cheap while the cache is warm; after an idle gap longer than the TTL it reprocesses the full history uncached. TTL is 1 hour for the main conversation on a subscription within plan usage; 5 minutes for subagents, and for everything on an API key, a cloud provider or usage credits
 - Stepping away: with the 1-hour TTL, Claude Code compacts a 200K+ token conversation after about 54 idle minutes, before the cache expires (idle compaction, v2.1.299). Resuming an old conversation re-reads it uncached, and Pro and Max plans warn when that would use a noticeable share of the 5-hour limit (v2.1.304): for a stale task, suggest a fresh session.
@@ -86,7 +86,7 @@ The prompt cache is what makes long sessions cheap. Protect it:
 
 Nudge only when the user is doing the thing:
 - Verbose test/build output: suggest a PreToolUse hook that filters it to failures (Anthropic's costs page: tens of thousands of tokens down to hundreds). rtk (rtk-ai/rtk) proxies common dev commands; its own claim is output "up to 90% smaller", which it says is not the same cut in your bill. Or ask the command for less: `git diff --stat`, `git log --oneline -n 20`, `git status --short`
-- Native caps already bound output: Bash about 30,000 characters inline (10,000 when it fails), MCP output and one Read 25,000 tokens; `/autocompact` moves auto-compaction from about 967K. No published figure for tuning them
+- Native caps already bound output: Bash about 30,000 characters inline (10,000 when it fails), MCP output and one Read 25,000 tokens; `/autocompact` moves auto-compaction from about 400K. No published figure for tuning them
 - A CLI exists (`gh`, `aws`, `gcloud`): prefer it over that service's MCP server; it adds no tool listing. MCP tool search is on by default, so idle servers cost names and instructions, not full schemas. Disable unused ones with `/mcp`
 - Simple delegated work (search, summarize, triage): subagent with `model: haiku` (with no `model:` it runs on `CLAUDE_CODE_SUBAGENT_MODEL`, else the main model); `CLAUDE_CODE_SUBAGENT_EFFORT` sets the effort subagents run at when nothing else names one (v2.1.316). Agent teams (experimental, off by default) use ~7x the tokens of a standard session when teammates run in plan mode
 - Many installed skills: each one's description is in context every turn unless it sets `disable-model-invocation: true`. `/skill-doctor` reports what each skill costs

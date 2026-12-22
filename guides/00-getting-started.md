@@ -59,7 +59,7 @@ There is no character cap on the files that load at launch: CLAUDE.md files in t
 
 Grab a template: [minimal](../templates/CLAUDE.md/minimal.md) | [standard](../templates/CLAUDE.md/standard.md) | [by stack](../templates/CLAUDE.md/by-stack/)
 
-**Savings: about 5% of a 30-turn session** for trimming 500 lines to 150 (computed with this repo's cache-aware calculator model at its defaults, 10 tokens per line, measured at 9.8 per line across this repo's 15 CLAUDE.md files: $0.785 vs $0.747 per Opus 5.5 session, because CLAUDE.md is written to the cache once and then read at 0.05x input). The bigger win is adherence: Anthropic says longer files "consume more context and reduce adherence".
+**Savings: about 5% of a 30-turn session** for trimming 500 lines to 150 (computed with this repo's cache-aware calculator model at its defaults, 10 tokens per line, measured at 9.8 per line across this repo's 15 CLAUDE.md files: $0.785 vs $0.747 per Opus 5.6 session, because CLAUDE.md is written to the cache once and then read at 0.05x input). The bigger win is adherence: Anthropic says longer files "consume more context and reduce adherence".
 
 ---
 
@@ -69,9 +69,9 @@ You don't need Opus for everything. Quick rule:
 
 | Task | Model | Why |
 |------|-------|-----|
-| Architecture, complex refactors | Opus 5.5 | Anthropic's recommended start for most workloads |
-| Feature implementation, debugging | Sonnet 5.5 | Good balance, 2x cheaper than Opus 5.5 |
-| Tests, docs, formatting, renames | Haiku 5.5 | Fastest, 40x cheaper per token than Opus 5.5 while the prompt stays under 100K tokens |
+| Architecture, complex refactors | Opus 5.6 | Anthropic's recommended start for most workloads |
+| Feature implementation, debugging | Sonnet 5.6 | Good balance, 2x cheaper than Opus 5.6 |
+| Tests, docs, formatting, renames | Haiku 5.5 | Fastest, 40x cheaper per token than Opus 5.6 while the prompt stays under 100K tokens |
 
 Haiku 5.5 is priced by prompt length: $0.10/$0.50 per 1M up to 100K prompt tokens, $0.50/$2.50 above (cache reads and writes count toward the 100K), so keep its prompts short. `/model haiku` selects Haiku 5.5 on the Anthropic API (Claude Code v2.1.293+); on Amazon Bedrock, Google Cloud (Google managed, formerly Vertex AI), Microsoft Foundry and Claude Platform on AWS it still means legacy Haiku 4.5 ($1/$5) ([model-config page](https://code.claude.com/docs/en/model-config), read 2026-11-01).
 
@@ -84,9 +84,11 @@ Switch models mid-session:
 # back to complex work
 ```
 
-**Opus 5.5 caveat** (released 2026-09-22, $4/$20, 20% below Opus 5's $5/$25): adaptive thinking is **always on** -- `thinking: {type: "disabled"}` returns a 400, so effort is the only control. Default effort is `medium` (Opus 5 defaulted to `high`), and reasoning tokens bill as output at $20/1M. Code that disabled thinking on Opus 5 now pays for thinking it did not pay for before, so re-baseline cost after migrating and lower it with `/effort`. `max_tokens` caps thinking plus text together, so a small cap can be spent on thinking before the answer is written. Details in [Guide 01](01-understanding-costs.md#token-pricing).
+**Opus 5.6 and Sonnet 5.6** (both released 2026-12-21) cost the same as their 5.5 versions, $4/$20 and $2/$10 per 1M, and need Claude Code v2.1.354 or later. Effort starts at `medium` on both, and a level you saved for 5.5 does not carry over, so set it again with `/effort` if you had one. In Anthropic's testing Sonnet 5.6 cost around 10% more than Sonnet 5.5 at default levels in Claude Code, and `low` costs less than `medium` ([prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6), [changelog](https://code.claude.com/docs/en/changelog), read 2026-12-22).
 
-**Savings: 97.5% per token on each task you move from Opus 5.5 to Haiku 5.5** (prompts up to 100K tokens; 87.5% above). Your bill falls by that times the share of spend you move: move 30% and the bill drops 29% (computed from the [Anthropic pricing page](https://platform.claude.com/docs/en/about-claude/pricing): 1 - $0.10/$4 = 97.5%, 1 - $0.50/$4 = 87.5%, 0.30 x 0.975 = 29%). Anthropic measured the per-answer gap at about 1/20 rather than 1/40: on GPQA Diamond, Haiku 5.5 cost about a twentieth of Opus 5.5 per correct answer (and about a tenth of Sonnet 5.5), at 85% accuracy vs 91% for each of the two ([cost-optimization guide](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence)).
+**Opus 5.6 caveat** ($4/$20, 20% below Opus 5's $5/$25): adaptive thinking is **always on** -- `thinking: {type: "disabled"}` returns a 400, so effort is the only control. Default effort is `medium` (Opus 5 defaulted to `high`), and reasoning tokens bill as output at $20/1M. Code that disabled thinking on Opus 5 now pays for thinking it did not pay for before, so re-baseline cost after migrating and lower it with `/effort`. `max_tokens` caps thinking plus text together, so a small cap can be spent on thinking before the answer is written. Details in [Guide 01](01-understanding-costs.md#token-pricing).
+
+**Savings: 97.5% per token on each task you move from Opus 5.6 to Haiku 5.5** (prompts up to 100K tokens; 87.5% above). Your bill falls by that times the share of spend you move: move 30% and the bill drops 29% (computed from the [Anthropic pricing page](https://platform.claude.com/docs/en/about-claude/pricing): 1 - $0.10/$4 = 97.5%, 1 - $0.50/$4 = 87.5%, 0.30 x 0.975 = 29%). Anthropic measured the per-answer gap at about 1/20 rather than 1/40: on GPQA Diamond, Haiku 5.5 cost about a twentieth of Opus 5.5 per correct answer (and about a tenth of Sonnet 5.5), at 85% accuracy vs 91% for each of the two ([cost-optimization guide](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence)).
 
 ---
 
@@ -111,7 +113,7 @@ You can also press Shift+Tab to cycle into plan mode. Approve the plan, or press
 
 ## Step 5: Start fresh sessions often (0 minutes)
 
-Every turn, Claude resends the entire conversation history. Claude Code bills the unchanged part as a cache read (0.025x input on Fable 5.2 and Fable 5.1, 0.05x on Opus 5.5 and Sonnet 5.5, 0.1x on most other models), so a long session pays a cache read of its whole history on every turn, and a full cache re-write after any pause longer than the cache TTL.
+Every turn, Claude resends the entire conversation history. Claude Code bills the unchanged part as a cache read (0.025x input on Fable 5.2 and Fable 5.1, 0.05x on Opus and Sonnet 5.5 and 5.6, 0.1x on most other models), so a long session pays a cache read of its whole history on every turn, and a full cache re-write after any pause longer than the cache TTL.
 
 Best practice:
 - **Start a new session** when switching tasks
@@ -119,9 +121,9 @@ Best practice:
 - **Compact** long sessions with `/compact` to summarize history. While the prompt cache is warm the summary request reads from cache, so it costs a fraction of the context size; after a break longer than the cache TTL it reprocesses the full history uncached
 - **Clear** with `/clear` when the old context is no longer needed -- it costs nothing
 
-A 50-turn session sends 2.8x more input tokens per turn than a 10-turn one (46,250 vs 16,250 at this repo's calculator defaults). With a warm cache most of that bills at the cache-read rate, so the per-turn dollar gap is about 1.1x on Opus 5.5 ($0.027 vs $0.024 per turn, computed with the cache-aware calculator model). What costs is a cache miss on a long session: re-writing 100K tokens on Opus 5.5 is $0.50, against $0.02 to read them (100K x $5/1M 5-minute write vs 100K x $0.20/1M read, [Anthropic pricing page](https://platform.claude.com/docs/en/about-claude/pricing)).
+A 50-turn session sends 2.8x more input tokens per turn than a 10-turn one (46,250 vs 16,250 at this repo's calculator defaults). With a warm cache most of that bills at the cache-read rate, so the per-turn dollar gap is about 1.1x on Opus 5.6 ($0.027 vs $0.024 per turn, computed with the cache-aware calculator model). What costs is a cache miss on a long session: re-writing 100K tokens on Opus 5.6 is $0.50, against $0.02 to read them (100K x $5/1M 5-minute write vs 100K x $0.20/1M read, [Anthropic pricing page](https://platform.claude.com/docs/en/about-claude/pricing)).
 
-**Savings:** one 80-turn session split into eight 10-turn sessions sends 76% fewer input tokens (5.50M vs 1.30M at calculator defaults); billed with Claude Code's prefix caching that is about 23% less spend ($2.51 vs $1.94 on Opus 5.5, computed).
+**Savings:** one 80-turn session split into eight 10-turn sessions sends 76% fewer input tokens (5.50M vs 1.30M at calculator defaults); billed with Claude Code's prefix caching that is about 23% less spend ($2.51 vs $1.94 on Opus 5.6, computed).
 
 ---
 

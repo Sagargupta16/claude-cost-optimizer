@@ -23,11 +23,13 @@ assignees: ''
 ## Model Used
 
 <!-- Select one: -->
-- [ ] Opus 5.5
-- [ ] Sonnet 5.5
+- [ ] Opus 5.6
+- [ ] Sonnet 5.6
 - [ ] Haiku 5.5
 - [ ] Fable 5.2
 - [ ] Fable 5.1 (legacy)
+- [ ] Opus 5.5 (legacy)
+- [ ] Sonnet 5.5 (legacy)
 - [ ] Opus 5 (legacy)
 - [ ] Opus 4.8 (legacy)
 - [ ] Opus 4.7 (legacy)

@@ -72,11 +72,11 @@ A `.claudeignore` scores nothing: Claude Code does not read it. When one exists 
 | Exists, no model | 5 |
 | Missing | 0 |
 
-`alwaysThinkingEnabled: false` is not counted: it has no effect on Opus 5.5, Sonnet 5.5, Haiku 5.5 or the Fable models, which always think ([settings reference](https://code.claude.com/docs/en/settings-reference#alwaysthinkingenabled), read 2026-11-01).
+`alwaysThinkingEnabled: false` is not counted: it has no effect on Opus 5.5 and later, Sonnet 5.5 and later, Haiku 5.5 or the Fable models, which always think ([model config](https://code.claude.com/docs/en/model-config), read 2026-12-22).
 
 Each newer control counts only at a value that bounds spend ([settings](https://code.claude.com/docs/en/settings-reference), [env-vars](https://code.claude.com/docs/en/env-vars) and [model-config](https://code.claude.com/docs/en/model-config) references, read 2026-11-03):
 
-- **Auto-compact window**: the top-level `autoCompactWindow`, a `modelSettings` entry's `autoCompactWindow`, or `CLAUDE_CODE_AUTO_COMPACT_WINDOW` in `env`, from 100,000 up to but not including 1,000,000. Models with a native 1M window compact at about 967K by default.
+- **Auto-compact window**: the top-level `autoCompactWindow`, a `modelSettings` entry's `autoCompactWindow`, or `CLAUDE_CODE_AUTO_COMPACT_WINDOW` in `env`, from 100,000 up to but not including 1,000,000. Current models with a native 1M window compact near 400K by default (Claude Code v2.1.334 and later, rolling out), so a value from 400,000 up is counted although it does not compact sooner than that default.
 - **`MAX_MCP_OUTPUT_TOKENS`**: under its 25,000-token default.
 - **`CLAUDE_CODE_SUBAGENT_MODEL`**: a haiku or sonnet model, only together with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` (on its own it is a default that a subagent's `model` field overrides), and only when it is a different family from `model`.
 - `bashOutputMaxChars` does not count: the settings reference documents it as a way to raise the Bash output limit.

@@ -16,20 +16,22 @@ scripts/check-rate-values.py checks it against the other copies of the rates.
 
 import sys
 
-# Claude model pricing per 1M tokens (verified 2026-11-10; Fable 5.2 released 2026-11-09)
-# "fable" = Fable 5.2 (most capable, 2x Opus 5.5); "fable-5.1" = legacy Fable 5.1 at
-# $10/$50; "opus" = Opus 5.5, the
-# recommended default Opus at $4/$20 (20% below Opus 5); "opus-5" and
-# "opus-4.8"/"opus-4.7"/"opus-4.6" = legacy at $5/$25. Opus 5.5 runs adaptive
-# thinking ALWAYS ON (it cannot be disabled; effort defaults to medium), and Opus 5
-# runs it ON by default; either way reasoning tokens bill at the normal output rate.
-# "sonnet" = Sonnet 5.5 at $2/$10; "sonnet-5" = legacy Sonnet 5 at the same rate.
-# The 4.7+ tokenizer (also used by Opus 4.8, Opus 5, Opus 5.5, Fable 5, Fable 5.1, Fable 5.2, Sonnet 5.5,
-# Sonnet 5 and Haiku 5.5; not Sonnet 4.6) produces about 30% more tokens for the same
+# Claude model pricing per 1M tokens (verified 2026-12-22; Opus 5.6 and Sonnet 5.6 released 2026-12-21)
+# "fable" = Fable 5.2 (most capable, 2x Opus 5.6); "fable-5.1" = legacy Fable 5.1 at
+# $10/$50; "opus" = Opus 5.6, the
+# recommended default Opus at $4/$20 (20% below Opus 5); "opus-5.5" = legacy Opus 5.5
+# at the same rates; "opus-5" and "opus-4.8"/"opus-4.7"/"opus-4.6" = legacy at $5/$25.
+# Opus 5.6 and 5.5 run adaptive thinking ALWAYS ON (it cannot be disabled; effort
+# defaults to medium), and Opus 5 runs it ON by default; either way reasoning tokens
+# bill at the normal output rate.
+# "sonnet" = Sonnet 5.6 at $2/$10; "sonnet-5.5" and "sonnet-5" = legacy Sonnet 5.5
+# and 5 at the same input and output rates.
+# The 4.7+ tokenizer (also used by Opus 4.8, Opus 5, Opus 5.5, Opus 5.6, Fable 5, Fable 5.1, Fable 5.2,
+# Sonnet 5.5, Sonnet 5.6, Sonnet 5 and Haiku 5.5; not Sonnet 4.6) produces about 30% more tokens for the same
 # source text (https://platform.claude.com/docs/en/about-claude/pricing).
 # cache_hit has three multipliers: 0.1x input by default, 0.025x on Fable 5.2 /
-# Mythos 5.2 ($0.20/MTok) and Fable 5.1 / Mythos 5.1 ($0.25/MTok), and 0.05x on Opus 5.5 ($0.20/MTok) and Sonnet 5.5
-# ($0.10/MTok since 2026-10-07). Read the rate from this table; never compute
+# Mythos 5.2 ($0.20/MTok) and Fable 5.1 / Mythos 5.1 ($0.25/MTok), and 0.05x on Opus 5.6 and 5.5 ($0.20/MTok) and
+# Sonnet 5.6 and 5.5 ($0.10/MTok). Read the rate from this table; never compute
 # input * 0.1.
 # "haiku" = Haiku 5.5, priced by prompt length: "long_prompt" holds the rates for a
 # request whose prompt (input plus cache reads and writes) is over "threshold".
@@ -39,6 +41,7 @@ FABLE = "fable"
 FABLE_5_1 = "fable-5.1"
 FABLE_5 = "fable-5"
 OPUS = "opus"
+OPUS_5_5 = "opus-5.5"
 OPUS_5 = "opus-5"
 OPUS_4_8 = "opus-4.8"
 OPUS_4_7 = "opus-4.7"
@@ -48,6 +51,7 @@ OPUS_4_5 = "opus-4.5"
 # API but still served on Bedrock and Google Cloud, so their logs still appear.
 OPUS_4_1 = "opus-4.1"
 SONNET = "sonnet"
+SONNET_5_5 = "sonnet-5.5"
 SONNET_5 = "sonnet-5"
 SONNET_4_6 = "sonnet-4.6"
 SONNET_4_5 = "sonnet-4.5"
@@ -59,6 +63,7 @@ MODEL_PRICING = {
     FABLE_5_1: {"input": 10.00, "output": 50.00, "cache_hit": 0.25},
     FABLE_5: {"input": 10.00, "output": 50.00, "cache_hit": 1.00},
     OPUS: {"input": 4.00, "output": 20.00, "cache_hit": 0.20},
+    OPUS_5_5: {"input": 4.00, "output": 20.00, "cache_hit": 0.20},
     OPUS_5: {"input": 5.00, "output": 25.00, "cache_hit": 0.50},
     OPUS_4_8: {"input": 5.00, "output": 25.00, "cache_hit": 0.50},
     OPUS_4_7: {"input": 5.00, "output": 25.00, "cache_hit": 0.50},
@@ -66,6 +71,7 @@ MODEL_PRICING = {
     OPUS_4_5: {"input": 5.00, "output": 25.00, "cache_hit": 0.50},
     OPUS_4_1: {"input": 15.00, "output": 75.00, "cache_hit": 1.50},
     SONNET: {"input": 2.00, "output": 10.00, "cache_hit": 0.10},
+    SONNET_5_5: {"input": 2.00, "output": 10.00, "cache_hit": 0.10},
     SONNET_5: {"input": 2.00, "output": 10.00, "cache_hit": 0.20},
     SONNET_4_6: {"input": 3.00, "output": 15.00, "cache_hit": 0.30},
     SONNET_4_5: {"input": 3.00, "output": 15.00, "cache_hit": 0.30},

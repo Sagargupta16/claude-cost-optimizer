@@ -232,7 +232,7 @@ prisma/
     Monolithic:        ~2,800 tokens per turn (all packages' details loaded always)
 
   Savings per 30-turn session: (2,800 - 1,170) x 30 = 48,900 tokens
-  At Sonnet 5.5 standard rates ($2/1M input): ~$0.10 saved per session
+  At Sonnet 5.6 standard rates ($2/1M input): ~$0.10 saved per session
   With Claude Code's prompt caching (warm cache): about $0.01, since the 1,630 extra
   tokens are written once at $2.50/1M (1.25x) and read 29 times at $0.10/1M (0.05x)
 

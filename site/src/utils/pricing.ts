@@ -1,7 +1,10 @@
-// Pricing data verified against Anthropic docs on 2026-11-10 (Fable 5.2 and Mythos 5.2 added
-// 2026-11-09; Haiku 3.5 dropped from the pricing page):
+// Pricing data verified against Anthropic docs on 2026-12-22 (Opus 5.6 and Sonnet 5.6 added;
+// Sonnet 4.5 retired on the Claude API, Opus 4.8 Fast Mode removed):
 //   - https://platform.claude.com/docs/en/about-claude/pricing
-//   - https://platform.claude.com/docs/en/models/overview
+//   - https://platform.claude.com/docs/en/about-claude/models/overview
+//   - https://platform.claude.com/docs/en/models/opus-5-6/whats-new-opus-5-6
+//   - https://platform.claude.com/docs/en/models/sonnet-5-6/whats-new-sonnet-5-6
+//   - https://platform.claude.com/docs/en/release-notes/overview
 //   - https://platform.claude.com/docs/en/models/haiku-5-5/overview
 //   - https://platform.claude.com/docs/en/models/haiku-5-5/whats-new-haiku-5-5
 //   - https://platform.claude.com/docs/en/models/sonnet-5-5/overview
@@ -19,12 +22,14 @@ export type ModelId =
   | 'fable-5-2'
   | 'fable-5-1'
   | 'fable-5'
+  | 'opus-5-6'
   | 'opus-5-5'
   | 'opus-5'
   | 'opus-4-8'
   | 'opus-4-7'
   | 'opus-4-6'
   | 'opus-4-5'
+  | 'sonnet-5-6'
   | 'sonnet-5-5'
   | 'sonnet-5'
   | 'sonnet'
@@ -47,13 +52,13 @@ export interface ModelPricing {
   contextWindow: string
   maxOutput: string
   fastModeCapable: boolean
-  // Fast Mode premium relative to standard rates. Fable 5.2, Mythos 5.2, Opus 5.5, Opus 5
-  // and Opus 4.8 are the supported models, all at 2x of their own base rate: $16/$80 on
-  // Fable 5.2 and Mythos 5.2, $8/$40 on Opus 5.5, $10/$50 on the other two.
+  // Fast Mode premium relative to standard rates. Fable 5.2, Mythos 5.2, Opus 5.6, Opus 5.5
+  // and Opus 5 are the supported models, all at 2x of their own base rate: $16/$80 on
+  // Fable 5.2 and Mythos 5.2, $8/$40 on Opus 5.6 and 5.5, $10/$50 on Opus 5.
   // Undefined when fastModeCapable is false.
   fastModeMultiplier?: number
   // Fast Mode availability caveat shown in the calculator; unset when Fast Mode is
-  // generally available (Opus 5.5 since 2026-10-15).
+  // generally available on the Claude API (Opus 5.5 since 2026-10-15).
   fastModeStatus?: string
   tokenizerOverhead?: number
   // Minimum prompt length (tokens) before a cache_control block does anything.
@@ -133,9 +138,9 @@ export function turnInputCost(
 
 // Cache hits are 0.1x base input on every model EXCEPT six: Fable 5.2, Mythos 5.2,
 // Fable 5.1 and Mythos 5.1 read at 0.025x ($0.20/MTok on the 5.2 pair, $0.25 on the 5.1
-// pair), and Opus 5.5 ($0.20/MTok) and Sonnet 5.5 ($0.10/MTok, cut from $0.20 on
-// 2026-10-07) read at 0.05x. Derive displays from cacheHitPer1M rather than
-// multiplying input by 0.1 -- that shortcut is now wrong on six models.
+// pair), and Opus 5.6 and 5.5 ($0.20/MTok) and Sonnet 5.6 and 5.5 ($0.10/MTok) read
+// at 0.05x. Derive displays from cacheHitPer1M rather than multiplying input by 0.1 --
+// that shortcut is wrong on every one of these.
 export const CACHE_HIT_MULTIPLIER_DEFAULT = 0.1
 export const CACHE_HIT_MULTIPLIER_FABLE_5_1 = 0.025
 export const CACHE_HIT_MULTIPLIER_FABLE_5_2 = 0.025
@@ -151,10 +156,10 @@ export const MODELS: Record<ModelId, ModelPricing> = {
   'fable-5-2': {
     id: 'fable-5-2',
     name: 'Fable 5.2',
-    // $8/$40 -- 20% below Fable 5.1's $10/$50 on every rate; exactly 2x Opus 5.5 ($4/$20).
+    // $8/$40 -- 20% below Fable 5.1's $10/$50 on every rate; exactly 2x Opus 5.6 ($4/$20).
     inputPer1M: 8,
     outputPer1M: 40,
-    // 0.025x base input (8 * 0.025 = 0.20) -- the same $0.20 as Opus 5.5's 0.05x of $4.
+    // 0.025x base input (8 * 0.025 = 0.20) -- the same $0.20 as Opus 5.6's 0.05x of $4.
     cacheHitPer1M: 0.2,
     // 5m write 1.25x (8 * 1.25 = 10), 1h write 2x (8 * 2 = 16).
     cacheWrite5mPer1M: 10,
@@ -170,12 +175,12 @@ export const MODELS: Record<ModelId, ModelPricing> = {
     lifecycle: 'active',
     notes:
       "Anthropic's most capable widely released model (released 2026-11-09), for demanding reasoning and " +
-      'long-horizon agentic work. $8/$40 -- 20% below Fable 5.1 on every rate and exactly 2x Opus 5.5 ' +
-      '(Fable 5.1 was 2.5x); cache reads are $0.20/MTok (0.025x), the same as Opus 5.5. Anthropic still says ' +
-      'start with Opus 5.5 and move up when evals at higher effort fall short. Fast Mode 2x ($16/$80, ' +
+      'long-horizon agentic work. $8/$40 -- 20% below Fable 5.1 on every rate and exactly 2x Opus 5.6 ' +
+      '(Fable 5.1 was 2.5x); cache reads are $0.20/MTok (0.025x), the same as Opus 5.6. Anthropic still says ' +
+      'start with Opus 5.6 and move up when evals at higher effort fall short. Fast Mode 2x ($16/$80, ' +
       'no beta header). Adaptive thinking always on (disabled/budget_tokens return 400); effort default is ' +
       'high on the API and medium in Claude Code. Forced tool_choice (any/tool) returns 400. Breaking changes ' +
-      'vs Fable 5.1: the edited-history prefix check applies on every account, only Fable 5.2 and Mythos 5.2 ' +
+      'vs Fable 5.1: the edited-history prefix check applies on every account, only Fable 5.2, Mythos 5.2 and Opus 5.6 ' +
       'read its thinking blocks, computer_20251124 returns 400 except on Bedrock, and an advisor tool needs a ' +
       'Fable 5.2 or Mythos 5.2 advisor. Batch $4/$20. Requires 30-day retention. 1M context at standard rates; ' +
       '128K max output. Min cacheable prompt 512 tokens. Earliest retirement: 2027-11-09.',
@@ -185,7 +190,7 @@ export const MODELS: Record<ModelId, ModelPricing> = {
     name: 'Fable 5.1',
     inputPer1M: 10,
     outputPer1M: 50,
-    // 0.025x base input, same multiplier as Fable 5.2 (Opus 5.5 is 0.05x).
+    // 0.025x base input, same multiplier as Fable 5.2 (Opus 5.6 is 0.05x).
     cacheHitPer1M: 0.25,
     cacheWrite5mPer1M: 12.5,
     cacheWrite1hPer1M: 20,
@@ -231,6 +236,34 @@ export const MODELS: Record<ModelId, ModelPricing> = {
       'Adaptive thinking always on; control depth with effort. No Fast Mode; Batch $5/$25. ' +
       'Requires 30-day data retention. 1M context at standard rates. Min cacheable prompt 512 tokens.',
   },
+  'opus-5-6': {
+    id: 'opus-5-6',
+    name: 'Opus 5.6',
+    // Identical to Opus 5.5 on every rate.
+    inputPer1M: 4,
+    outputPer1M: 20,
+    cacheHitPer1M: 0.2,
+    cacheWrite5mPer1M: 5,
+    cacheWrite1hPer1M: 8,
+    contextWindow: '1M',
+    maxOutput: '128K',
+    fastModeCapable: true,
+    // 2x of its own base: $8/$40, on Claude Models on Google Cloud only.
+    fastModeMultiplier: 2,
+    fastModeStatus: 'Google Cloud only, not the Claude API',
+    tokenizerOverhead: 1.3,
+    minCacheTokens: 512,
+    lifecycle: 'active',
+    notes:
+      "Anthropic's recommended starting model for most workloads (released 2026-12-21). $4/$20, the same " +
+      'as Opus 5.5 on every rate, with cache reads at $0.20/MTok (0.05x). Adaptive thinking always on; ' +
+      'effort defaults to medium on the API and in Claude Code. Forced tool_choice (any/tool) returns 400, ' +
+      'editing earlier turns returns 400 by default, and computer_20251124 returns 400, Bedrock included. ' +
+      'Requires 30-day data retention unless eligible for zero data retention. No Priority Tier. Fast Mode ' +
+      '$8/$40 on Claude Models on Google Cloud only, not generally available on the Claude API. Batch ' +
+      '$2/$10, with no 300K Batch output. 1M context at standard rates; 128K max output. Min cacheable ' +
+      'prompt 512 tokens. Knowledge cutoff Oct 2026. Earliest retirement: 2027-12-21. Claude Code v2.1.354+.',
+  },
   'opus-5-5': {
     id: 'opus-5-5',
     name: 'Opus 5.5',
@@ -248,9 +281,10 @@ export const MODELS: Record<ModelId, ModelPricing> = {
     fastModeMultiplier: 2,
     tokenizerOverhead: 1.3,
     minCacheTokens: 512,
-    lifecycle: 'active',
+    lifecycle: 'legacy',
     notes:
-      "Anthropic's recommended starting model for most workloads (released 2026-09-22). $4/$20 -- 20% " +
+      'Legacy since the Opus 5.6 launch (Active, not deprecated), at the same rates as Opus 5.6. ' +
+      "Released 2026-09-22. $4/$20 -- 20% " +
       'below Opus 5 -- with cache reads at $0.20/MTok, 0.05x base input (95% off, versus 90% on Opus 5). ' +
       'Adaptive thinking is ALWAYS ON: thinking {type:"disabled"} and budget_tokens both return 400, so ' +
       'code that disabled thinking on Opus 5 now pays for thinking tokens it did not before. ' +
@@ -282,8 +316,8 @@ export const MODELS: Record<ModelId, ModelPricing> = {
     lifecycle: 'legacy',
     notes:
       'Previous Opus-tier flagship (GA 2026-07-24), moved to legacy by the Opus 5.5 launch. ' +
-      'Opus 5.5 costs 20% less ($4/$20) and reads cache at half the rate, so there is no cost reason ' +
-      'to stay unless you need thinking disabled or forced tool_choice, both of which Opus 5.5 rejects. ' +
+      'Opus 5.6 costs 20% less ($4/$20) and reads cache at under half the rate, so there is no cost reason ' +
+      'to stay unless you need thinking disabled or forced tool_choice, both of which Opus 5.6 rejects. ' +
       'Same $5/$25 as Opus 4.8. ' +
       'Adaptive thinking is ON by default when you omit the thinking param -- max_tokens is a hard cap ' +
       'on thinking plus text, so budget it (64K+ if you run xhigh/max effort). ' +
@@ -305,19 +339,17 @@ export const MODELS: Record<ModelId, ModelPricing> = {
     cacheWrite1hPer1M: 10,
     contextWindow: '1M',
     maxOutput: '128K',
-    fastModeCapable: true,
-    fastModeMultiplier: 2,
-    fastModeStatus: 'research preview, removed 2026-11-30',
+    fastModeCapable: false,
     tokenizerOverhead: 1.3,
     minCacheTokens: 1024,
     lifecycle: 'legacy',
     notes:
-      'Legacy Opus-tier release (superseded by Opus 5, then Opus 5.5). Opus 5.5 costs 20% less ($4/$20), ' +
+      'Legacy Opus-tier release (superseded by Opus 5, 5.5, then 5.6). Opus 5.6 costs 20% less ($4/$20), ' +
       'so there is no cost reason to stay -- migrate unless your prompts are tuned to this snapshot, ' +
-      'or you need thinking fully off or forced tool_choice, both of which Opus 5.5 rejects. ' +
-      'Keeps Priority Tier, which Opus 5.5 does not offer. ' +
-      'Adaptive thinking, off by default; effort defaults to high. Fast Mode at 2x ($10/$50) is deprecated: ' +
-      'removed 2026-11-30, after which speed "fast" returns an error. ' +
+      'or you need thinking fully off or forced tool_choice, both of which Opus 5.6 rejects. ' +
+      'Keeps Priority Tier, which Opus 5.6 does not offer. ' +
+      'Adaptive thinking, off by default; effort defaults to high. Fast Mode was removed on 2026-11-30: ' +
+      'speed "fast" returns an error. ' +
       '1M context at standard rates. Min cacheable prompt 1,024 tokens. Knowledge cutoff Jan 2026. ' +
       'Still the server-side fallback target for Opus 5 cyber refusals. Earliest retirement: 2027-05-28.',
   },
@@ -340,7 +372,7 @@ export const MODELS: Record<ModelId, ModelPricing> = {
       'Adaptive thinking only with xhigh effort level. ' +
       'Fast Mode has been removed: speed "fast" now returns an error here, with no fallback to standard. ' +
       'Min cacheable prompt 2,048 tokens. Earliest retirement: 2027-04-16. ' +
-      'Migrate to Opus 5.5, which costs 20% less ($4/$20).',
+      'Migrate to Opus 5.6, which costs 20% less ($4/$20).',
   },
   'opus-4-6': {
     id: 'opus-4-6',
@@ -358,7 +390,7 @@ export const MODELS: Record<ModelId, ModelPricing> = {
     notes:
       'Legacy. Extended + adaptive thinking. Fast Mode has been removed: speed "fast" is accepted ' +
       'but silently runs at standard speed and standard rates (usage.speed comes back "standard"). ' +
-      'Min cacheable prompt 4,096 tokens. Earliest retirement: 2027-02-05. Migrate to Opus 5.5.',
+      'Min cacheable prompt 4,096 tokens. Earliest retirement: 2027-02-05. Migrate to Opus 5.6.',
   },
   'opus-4-5': {
     id: 'opus-4-5',
@@ -372,10 +404,34 @@ export const MODELS: Record<ModelId, ModelPricing> = {
     maxOutput: '64K',
     fastModeCapable: false,
     minCacheTokens: 4096,
-    lifecycle: 'legacy',
+    lifecycle: 'deprecated',
     notes:
-      'Legacy. Extended thinking. No Fast Mode. 200K context (not 1M). Min cacheable prompt 4,096 tokens. ' +
-      'Earliest retirement: 2026-11-24. Migrate to Opus 5.5 unless you have a workload pinned to this snapshot.',
+      'Deprecated on 2026-11-23; retires 2027-01-22 on the Claude API. Extended thinking. No Fast Mode. ' +
+      '200K context (not 1M). Min cacheable prompt 4,096 tokens. Migrate to Opus 5.6 or Opus 5.5.',
+  },
+  'sonnet-5-6': {
+    id: 'sonnet-5-6',
+    name: 'Sonnet 5.6',
+    // Identical to Sonnet 5.5 on every rate.
+    inputPer1M: 2,
+    outputPer1M: 10,
+    cacheHitPer1M: 0.1,
+    cacheWrite5mPer1M: 2.5,
+    cacheWrite1hPer1M: 4,
+    contextWindow: '1M',
+    maxOutput: '128K',
+    fastModeCapable: false,
+    tokenizerOverhead: 1.3,
+    minCacheTokens: 512,
+    lifecycle: 'active',
+    notes:
+      'Current Sonnet-tier flagship (released 2026-12-21). $2/$10, the same as Sonnet 5.5 on every rate; ' +
+      'half the price of Opus 5.6 ($4/$20). Adaptive thinking always on (between_tools returns 400); effort ' +
+      "defaults to medium (Sonnet 5.5: high). In Anthropic's testing it cost around 10% more than Sonnet 5.5 " +
+      'at default effort levels in Claude Code, and low effort costs less than medium. Forced tool_choice ' +
+      '(any/tool) returns 400 and editing earlier turns returns 400 by default. Tool-use system prompt 285 ' +
+      'tokens. No Fast Mode, no Priority Tier. Batch $1/$5, with no 300K Batch output. 1M context; 128K ' +
+      'output. Min cacheable prompt 512 tokens. Earliest retirement: 2027-12-21. Claude Code v2.1.354+.',
   },
   'sonnet-5-5': {
     id: 'sonnet-5-5',
@@ -393,11 +449,11 @@ export const MODELS: Record<ModelId, ModelPricing> = {
     // Same tokenizer as Sonnet 5, so the same text gives the same token count.
     tokenizerOverhead: 1.3,
     minCacheTokens: 512,
-    lifecycle: 'active',
+    lifecycle: 'legacy',
     notes:
-      'Current Sonnet-tier flagship (released 2026-09-28): best combination of speed and intelligence. ' +
-      'Same $2/$10 and tokenizer as Sonnet 5, and cache reads cost half as much ($0.10, 0.05x, since ' +
-      '2026-10-07), so migrating is a saving on any cached workload. Half the price of ' +
+      'Legacy since the Sonnet 5.6 launch (Active, not deprecated), at the same rates as Sonnet 5.6. ' +
+      'Released 2026-09-28. Same $2/$10 and tokenizer as Sonnet 5, and cache reads cost half as much ($0.10, ' +
+      '0.05x, since 2026-10-07). Half the price of ' +
       'Opus 5.5 ($4/$20). Min cacheable prompt drops to 512 tokens (Sonnet 5: 1,024) and the tool-use system ' +
       'prompt to 286 tokens (Sonnet 5: 354). Adaptive thinking on by default, effort defaults to high and ' +
       'is recalibrated -- re-run your effort sweep. thinking {type:"disabled"} returns 400: the lowest ' +
@@ -426,7 +482,7 @@ export const MODELS: Record<ModelId, ModelPricing> = {
     notes:
       'Previous Sonnet-tier flagship (GA 2026-06-30), moved to legacy by the Sonnet 5.5 launch. ' +
       '$2/$10 per MTok is the permanent standard price -- Anthropic cancelled the increase to ' +
-      '$3/$15 that was scheduled for 2026-09-01. Sonnet 5.5 costs the same and caches from 512 tokens. ' +
+      '$3/$15 that was scheduled for 2026-09-01. Sonnet 5.6 costs the same and caches from 512 tokens. ' +
       'Adaptive thinking (effort defaults to high on the Claude API and Claude Code). No Fast Mode. ' +
       '1M context at standard rates; Batch $1/$5. Min cacheable prompt 1,024 tokens. ' +
       'Earliest retirement: 2027-06-30.',
@@ -446,7 +502,7 @@ export const MODELS: Record<ModelId, ModelPricing> = {
     lifecycle: 'legacy',
     notes:
       'Legacy. Extended + adaptive thinking. Previous general-purpose default. ' +
-      'Min cacheable prompt 1,024 tokens. Earliest retirement: 2027-02-17. Migrate to Sonnet 5.5.',
+      'Min cacheable prompt 1,024 tokens. Earliest retirement: 2027-02-17. Migrate to Sonnet 5.6.',
   },
   'sonnet-4-5': {
     id: 'sonnet-4-5',
@@ -462,9 +518,9 @@ export const MODELS: Record<ModelId, ModelPricing> = {
     minCacheTokens: 1024,
     lifecycle: 'deprecated',
     notes:
-      'Deprecated on 2026-09-30; retirement scheduled for 2026-11-30 on the Claude API. ' +
+      'Retired on the Claude API on 2026-11-30; still served, deprecated, on Amazon Bedrock. ' +
       'Extended thinking. 200K context. Min cacheable prompt 1,024 tokens. ' +
-      "Anthropic's recommended replacement is Sonnet 5.5: a third cheaper ($2/$10) with a 1M window.",
+      "Anthropic's recommended replacement is Sonnet 5.6: a third cheaper ($2/$10) with a 1M window.",
   },
   'haiku-5-5': {
     id: 'haiku-5-5',
@@ -494,7 +550,7 @@ export const MODELS: Record<ModelId, ModelPricing> = {
       'Current Haiku (released 2026-10-07), for high-volume, latency-sensitive work: classification, ' +
       'extraction, routing, subagents. Priced by prompt length: $0.10/$0.50 up to 100,000 prompt tokens, ' +
       '$0.50/$2.50 above -- the prompt counts cache reads and writes, and a request over the line pays the ' +
-      'higher rate on all of it. 40x below Opus 5.5 and 20x below Sonnet 5.5 per token in the low tier. ' +
+      'higher rate on all of it. 40x below Opus 5.6 and 20x below Sonnet 5.6 per token in the low tier. ' +
       '1M context, 128K output, min cacheable prompt 512 (Haiku 4.5: 4,096). Adaptive thinking on by ' +
       'default, effort defaults to medium. budget_tokens, sampling params, prefill and computer_20250124 ' +
       '(Claude API, Google Cloud) return 400. No Fast Mode. Earliest retirement: 2027-10-07.',
@@ -611,9 +667,9 @@ export const MODELS: Record<ModelId, ModelPricing> = {
 }
 
 // Default Fast Mode premium for models without an explicit fastModeMultiplier.
-// Prefer ModelPricing.fastModeMultiplier. Only Fable 5.2, Mythos 5.2, Opus 5.5, Opus 5 and
-// Opus 4.8 support Fast Mode, and all are 2x of their own base rate ($16/$80 on the 5.2 pair,
-// $8/$40 on Opus 5.5, $10/$50 on the other two), so 2 is the only sensible default.
+// Prefer ModelPricing.fastModeMultiplier. Only Fable 5.2, Mythos 5.2, Opus 5.6, Opus 5.5 and
+// Opus 5 support Fast Mode, and all are 2x of their own base rate ($16/$80 on the 5.2 pair,
+// $8/$40 on Opus 5.6 and 5.5, $10/$50 on Opus 5), so 2 is the only sensible default.
 export const FAST_MODE_MULTIPLIER = 2
 export const FAST_MODE_OTPS_GAIN = 2.5 // up to 2.5x output tokens per second
 export const BATCH_DISCOUNT = 0.5

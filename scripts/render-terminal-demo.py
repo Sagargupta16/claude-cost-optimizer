@@ -26,7 +26,7 @@ RATE = ROOT / "tools" / "claude-rate" / "rate.py"
 
 COMMAND = "curl -sSL .../tools/claude-rate/rate.py | python3 - ."
 # Current models only, so the picture stays short enough to read on a phone.
-MODELS = ("Fable 5.2", "Opus 5.5", "Sonnet 5.5", "Haiku 5.5")
+MODELS = ("Fable 5.2", "Opus 5.6", "Sonnet 5.6", "Haiku 5.5")
 
 # 560 wide so the text stays readable once GitHub scales the image to a phone screen.
 WIDTH = 560

@@ -73,7 +73,7 @@ curl -sSL https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/m
 ```
 
 - **`--user`** grades `~/.claude` (or `$CLAUDE_CONFIG_DIR`), which loads in every project: always-loaded instructions (`CLAUDE.md` plus `rules/` files without `paths:` frontmatter, which load at launch), the skill listing, user and local MCP servers from `~/.claude.json`, cost controls in user settings, and user-level `Read(...)` deny rules. It reads counts and setting names only, never values. From claude-rate 0.4.0:
-  - **Skill listing.** Every skill's description is in context each turn unless it sets `disable-model-invocation: true`. The whole listing is capped at `skillListingBudgetFraction` (default 0.01) of the context window of the model your settings pin, Opus 5.5's 1,000,000 tokens when none is pinned; over the cap Claude Code keeps every name and drops the descriptions of the least-used skills ([settings reference](https://code.claude.com/docs/en/settings-reference), read 2026-11-03). `skillOverrides` (`off`, `user-invocable-only`, `name-only`) and `skillListingMaxDescChars` are honoured, project settings over user settings.
+  - **Skill listing.** Every skill's description is in context each turn unless it sets `disable-model-invocation: true`. The whole listing is capped at `skillListingBudgetFraction` (default 0.01) of the context window of the model your settings pin, Opus 5.6's 1,000,000 tokens when none is pinned; over the cap Claude Code keeps every name and drops the descriptions of the least-used skills ([settings reference](https://code.claude.com/docs/en/settings-reference), read 2026-11-03). `skillOverrides` (`off`, `user-invocable-only`, `name-only`) and `skillListingMaxDescChars` are honoured, project settings over user settings.
   - **Subagent descriptions** from `~/.claude/agents`, the project's `.claude/agents` and enabled plugins are counted on the same row, and flagged above 15,000 tokens, where Claude Code warns at startup ([subagents](https://code.claude.com/docs/en/sub-agents), read 2026-11-03).
   - **Subagent findings** for `~/.claude/agents` (the project grade checks `.claude/agents` the same way): no `model` (it runs on the main conversation's model unless `CLAUDE_CODE_SUBAGENT_MODEL` is set), `model: haiku` on Bedrock, Google Cloud, Foundry or Claude Platform on AWS without `ANTHROPIC_DEFAULT_HAIKU_MODEL` (there the alias is Haiku 4.5 at $1/$5, not Haiku 5.5), a legacy model id with its current successor, and, as info, an agent that sets neither `tools` nor `disallowedTools` and so inherits every tool.
   - **Startup tokens**: one line estimating (chars / 4) what loads at the start of every session from user-level files, instructions in full plus the listing entries, against the context window, with the five largest items.
@@ -81,7 +81,7 @@ curl -sSL https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/m
   - **What counts, from claude-rate 0.4.0.** Each request is windowed by its own record timestamp (a file written today can hold requests from weeks ago), a session is one distinct `sessionId`, and each message id is counted once, at its final usage snapshot, across main and subagent files. 0.3.0 windowed by file modification time, kept the first snapshot and counted transcript files as sessions, so the same history can give different totals and session counts. A model id is matched whole: a release the rate table does not carry yet is counted but not priced, and listed by id, instead of taking an older model's rate.
   - **Privacy.** It reads token counts, model names, timestamps, session, agent and request ids, project folder names from paths, the `isSidechain` flag, the `speed`, `effort`, `version`, `cwd`, `gitBranch`, `entrypoint` and attribution-tag fields of each record, `diagnostics.cache_miss_reason` when Claude Code records one, compaction records, `agentType` from each subagent's `agent-<id>.meta.json`, and the kind and first 300 characters of Claude Code's own API error messages, which name the limit you hit; never message content. With `--tools` it also reads tool names, inputs and result text locally and prints aggregates only, labelled by a command's first word (and subcommand), a file's last two path segments or a URL's host; no result text or command argument is printed. `--state` writes only the file you name, and `--history` writes only aggregate snapshots in the folder you name.
 
-Example against a synthetic `~/.claude` (8 skills, 3 subagents, 5 user MCP servers, Bedrock on in settings, and synthetic transcripts: 4 sessions in 6 files), with the project grade trimmed off:
+Example against a synthetic `~/.claude` (8 skills, 3 subagents, 5 user MCP servers, Bedrock on in settings, and synthetic transcripts: 4 sessions in 6 files), with the project grade trimmed off. It was captured while Opus 5.5 and Sonnet 5.5 were current: from claude-rate 0.4.2 their spend counts as legacy, so Model mix scores lower on the same data:
 
 ```
 Your Claude Code setup (user scope)
@@ -92,7 +92,7 @@ Your Claude Code setup (user scope)
   Settings (user)          [####################]  20/20  model=opus; cost controls: claude-opus-5-5 effortLevel=medium
     ! 1 subagent(s) name no `model` and run on the main conversation's model: helper.md. Add `model: haiku` to read-only search roles and a named model to the rest.
     ! 1 subagent(s) use `model: haiku`: scout.md. On Bedrock that alias is Haiku 4.5 ($1/$5 per 1M), not Haiku 5.5 ($0.1/$0.5 up to 100K prompt tokens); set ANTHROPIC_DEFAULT_HAIKU_MODEL to a Haiku 5.5 id.
-    ! 1 subagent(s) pin a legacy model: old-reviewer.md (claude-opus-4-7 $5/$25 -> Opus 5.5 $4/$20). Unless an eval needs the old one, pin the current model of that family.
+    ! 1 subagent(s) pin a legacy model: old-reviewer.md (claude-opus-4-7 $5/$25 -> Opus 5.6 $4/$20). Unless an eval needs the old one, pin the current model of that family.
     ! info: 1 subagent(s) set neither `tools` nor `disallowedTools`, so each inherits every tool available to subagents: helper.md.
   Read deny rules (user)   [--------------------]   0/15  0 Read(...) rule(s) in user permissions.deny
   Score: 80/100  (B)
@@ -152,7 +152,7 @@ The skill listing above reads Sonnet 5.5's window because the project's own sett
 | `--user` | Global instructions | 25 | Always-loaded user instructions stay small (they load in every session of every project) |
 | `--user` | Skill listing | 20 | The skill and plugin descriptions in context each turn stay small (1,000 listing tokens or fewer, counted up to the cap) |
 | `--user` | MCP servers (user) | 20 | Few servers at user and local scope |
-| `--user` | Settings (user) | 20 | A default model is pinned and a cost control Claude Code reads is set: `/effort` low or medium per model under `modelSettings`, `maxEffortLevel`, `fastMode: false`, `fastModePerSessionOptIn: true`, `availableModels` with `enforceAvailableModels`, `autoCompactEnabled: true`, or, from claude-rate 0.4.0, an auto-compact window of at least 100,000 and under the 1,000,000 default (`autoCompactWindow`, per model under `modelSettings`, or `CLAUDE_CODE_AUTO_COMPACT_WINDOW` in `env`), `MAX_MCP_OUTPUT_TOKENS` under its 25,000 default in `env`, or `CLAUDE_CODE_SUBAGENT_MODEL` on Haiku or Sonnet with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` when it differs from the main model's family. A top-level `effortLevel` in user settings does not count: Opus 5.5 and later ignore it there. `bashOutputMaxChars` does not count: the settings reference documents it as a way to raise the Bash limit |
+| `--user` | Settings (user) | 20 | A default model is pinned and a cost control Claude Code reads is set: `/effort` low or medium per model under `modelSettings`, `maxEffortLevel`, `fastMode: false`, `fastModePerSessionOptIn: true`, `availableModels` with `enforceAvailableModels`, `autoCompactEnabled: true`, or, from claude-rate 0.4.0, an auto-compact window of at least 100,000 and under 1,000,000 (`autoCompactWindow`, per model under `modelSettings`, or `CLAUDE_CODE_AUTO_COMPACT_WINDOW` in `env`), `MAX_MCP_OUTPUT_TOKENS` under its 25,000 default in `env`, or `CLAUDE_CODE_SUBAGENT_MODEL` on Haiku or Sonnet with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` when it differs from the main model's family. A top-level `effortLevel` in user settings does not count: Opus 5.5 and later ignore it there. `bashOutputMaxChars` does not count: the settings reference documents it as a way to raise the Bash limit |
 | `--user` | Read deny rules (user) | 15 | Deny rules for `.env`, dependencies and build output apply in every project |
 | `--usage` | Cache hit rate | 50 | 95% or more of prompt tokens are cache reads |
 | `--usage` | Context size | 30 | Median prompt under 50,000 tokens |
@@ -171,7 +171,7 @@ Below the `--usage` grade (claude-rate 0.4.0 or later), claude-rate prints where
 | Top sessions | Up to five costliest sessions, with the id for `claude --resume` (full ids in `--json`) | `top_sessions` |
 | cost-mode break-even | Only when a cost-mode `SKILL.md` is installed (this project, `~/.claude/skills` or an enabled plugin): the cut of main-thread output its own context cost needs. A hypothetical that counts brevity only | `cost_mode_break_even` |
 | Cache breaks | Requests that re-wrote a cached prefix instead of reading it, by cause (a reason Claude Code recorded, compaction, model switch, fast mode toggle, idle 5-60 min, idle 1-4 h, idle over 4 h, effort change, version change, unknown) and scope, with the extra list price over warm reads; for idle breaks, model switches and fast mode toggles `--fix` adds the fix with a verdict: do at 5% of list spend or more, not yet at 1% to 5% | `cache_breaks` |
-| 1h TTL what-if | Per scope (main, subagents): what the 1-hour cache TTL would save on idle rebuilds against what its dearer writes cost. Break-even rebuild share = (1h write - 5m write) / (1h write - cache read), so (8.00 - 5.00) / (8.00 - 0.20) = 38.5% on Opus 5.5 (computed from the posted rates) | `ttl_what_if` |
+| 1h TTL what-if | Per scope (main, subagents): what the 1-hour cache TTL would save on idle rebuilds against what its dearer writes cost. Break-even rebuild share = (1h write - 5m write) / (1h write - cache read), so (8.00 - 5.00) / (8.00 - 0.20) = 38.5% on Opus 5.6 and 5.5 (computed from the posted rates) | `ttl_what_if` |
 | Compactions | Auto and manual compactions, and the prompt size of the first request after one | `compactions` |
 | Haiku 5.5 over 100K | Requests over the 100,000-token price line and what the long tier added | `haiku_long_prompt` |
 | Limit hits | Claude Code's own `rate_limit` and `billing_error` messages by ISO week and kind (session, weekly, model-specific, spend limit, other) | `limit_hits` |
@@ -205,11 +205,11 @@ claude-rate . --usage --by session,project,day --what-if sonnet,haiku --budget 5
   Plan fit (Max, $100/month): $0.99 list price per 30 days / $100 = 0.01. Above 1, the plan costs less than these tokens at list price; it says nothing about fitting the plan's usage limits.
   ratio = list-price spend x 30 / days covered / plan price per month, over 4.88 days. Claude Code transcripts on this machine only. The plan's usage pool is shared with Claude and Cowork too, and API, Bedrock or Google Cloud users have no plan.
   What-if repricing (all requests; modeled from your recorded tokens, quality not tested):
-    scope            actual    Sonnet 5.5     Haiku 5.5
+    scope            actual    Sonnet 5.6     Haiku 5.5
     main              $0.12         $0.08         $0.00
     subagents         $0.04         $0.02         $0.01
     all               $0.16         $0.10         $0.01
-    general-purpose subagents would cost $0.02 on Sonnet 5.5 or $0.01 on Haiku 5.5 instead of $0.04; built-in: set CLAUDE_CODE_SUBAGENT_MODEL plus CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1, or define a same-named agent with model:
+    general-purpose subagents would cost $0.02 on Sonnet 5.6 or $0.01 on Haiku 5.5 instead of $0.04; built-in: set CLAUDE_CODE_SUBAGENT_MODEL plus CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1, or define a same-named agent with model:
   Modeled from your own recorded tokens; quality not tested, and a cheaper model that needs retries or more turns raises the cost per completed task. Each request keeps its recorded text: token counts are scaled by tokenizer overhead (target / source), while output length, thinking and the cache hit pattern stay as recorded, though thinking and the minimum cacheable prompt differ by model. A request whose scaled prompt exceeds the target's context window is not priced.
   By session (subagents rolled into their session; active = gaps under 5 min summed):
     s1  code/alpha               2026-11-02     2 min       $0.11   69%  out 41%  p90 61,100
@@ -334,7 +334,7 @@ Against a synthetic project: a 250-line `CLAUDE.md` with two stale path referenc
 ```
 claude-rate -- Claude / AI setup audit
 ============================================================
-Verified against Anthropic pricing as of: 2026-11-10
+Verified against Anthropic pricing as of: 2026-12-22
 
   CLAUDE.md                [##########----------]  10/20  250 lines primary (over the 200-line guidance); ~5,232 tokens total across 1 file(s)
     ! 250 lines -- over Anthropic's 200-line guidance for CLAUDE.md. Longer files consume more context and reduce adherence. Move workflow-specific instructions into skills or path-scoped .claude/rules/ so they load on demand.
@@ -359,12 +359,14 @@ Estimated monthly cost (30 turns/session, 3 sessions/day, 22 days; each turn rea
   Fable 5.2      $ 1.72/session  ->  $ 113.80/month
   Fable 5.1      $ 2.16/session  ->  $ 142.25/month
   Fable 5        $ 3.05/session  ->  $ 201.47/month
+  Opus 5.6       $ 0.98/session  ->  $  64.80/month
   Opus 5.5       $ 0.98/session  ->  $  64.80/month
   Opus 5         $ 1.53/session  ->  $ 100.73/month
   Opus 4.8       $ 1.53/session  ->  $ 100.73/month
   Opus 4.7       $ 1.53/session  ->  $ 100.73/month
   Opus 4.6       $ 1.17/session  ->  $  77.49/month
   Opus 4.1       $ 3.52/session  ->  $ 232.46/month
+  Sonnet 5.6     $ 0.49/session  ->  $  32.40/month
   Sonnet 5.5     $ 0.49/session  ->  $  32.40/month
   Sonnet 5       $ 0.61/session  ->  $  40.29/month
   Sonnet 4.6     $ 0.70/session  ->  $  46.49/month
@@ -403,7 +405,7 @@ With `--fix`, the File-read exclusions entries print the `.claudeignore` pattern
 |----------|----:|----------------|
 | **CLAUDE.md** | 20 | Primary file (root `CLAUDE.md`, else `.claude/CLAUDE.md`) line count: up to 100 lines 12, up to 200 10, up to 300 6, up to 500 3, more 1. Plus estimated tokens (chars / 4) across both files: up to 2,000 8, up to 4,000 6, up to 8,000 4, up to 16,000 2, more 0. CLAUDE.md loads in full at launch, so over 200 lines is flagged against Anthropic's 200-line guidance. From claude-rate 0.4.0, findings with no score change: path references in `CLAUDE.md`, `.claude/CLAUDE.md` and `CLAUDE.local.md` (links, backticked paths, `@imports`) that point at nothing, and lines repeated, exactly or 90% alike, across the always-loaded instruction files (those three plus `.claude/rules/` files without `paths:` frontmatter) |
 | **File-read exclusions** | 15 | `Read(...)` rules in `permissions.deny` (`.claude/settings.json`, else `.claude/settings.local.json`): 10+ rules 13, 5-9 10, 1-4 6, none 0. +2 when every lock file at the root (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `poetry.lock`, `Cargo.lock`, `uv.lock`) is covered by a rule containing its name, `*.lock` or `*lock*`. A `.claudeignore` scores nothing -- Claude Code does not read it -- and `--fix` converts its patterns to Read rules. `--fix` also prints the Read deny rules detected for the project ([above](#example-output-project)): `.env`, root lock files, git-ignored generated folders that hold no tracked file, and generated-file globs git tracks; with rules present, only the ones not yet covered |
-| **.claude/settings.json** | 15 | Default model pinned (6); a cost control Claude Code reads (5): `effortLevel` low/medium, `maxEffortLevel`, `fastMode: false`, `fastModePerSessionOptIn: true`, `enforceAvailableModels` with `availableModels`, `autoCompactEnabled: true`, or, from claude-rate 0.4.0, an auto-compact window of at least 100,000 and under the 1,000,000 default (`autoCompactWindow`, per model under `modelSettings`, or `CLAUDE_CODE_AUTO_COMPACT_WINDOW` in `env`), `MAX_MCP_OUTPUT_TOKENS` under 25000 in `env`, or `CLAUDE_CODE_SUBAGENT_MODEL` on Haiku or Sonnet with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` when it differs from the main model's family; permissions defined (4). `alwaysThinkingEnabled: false` is not counted: it has no effect on Opus 5.5, Sonnet 5.5, Haiku 5.5 or the Fable models, which always think ([settings reference](https://code.claude.com/docs/en/settings-reference#alwaysthinkingenabled), read 2026-11-01). `bashOutputMaxChars` is not counted: the settings reference documents it as a way to raise the Bash limit. Findings with no score change: `CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION` in `env` does nothing since v2.1.224 ([env vars](https://code.claude.com/docs/en/env-vars), read 2026-11-03), and a pinned Haiku 5.5 with no auto-compact window under 1,000,000 gets a note that a request over 100,000 prompt tokens pays $0.50/$2.50 on the whole request |
+| **.claude/settings.json** | 15 | Default model pinned (6); a cost control Claude Code reads (5): `effortLevel` low/medium, `maxEffortLevel`, `fastMode: false`, `fastModePerSessionOptIn: true`, `enforceAvailableModels` with `availableModels`, `autoCompactEnabled: true`, or, from claude-rate 0.4.0, an auto-compact window of at least 100,000 and under 1,000,000 (`autoCompactWindow`, per model under `modelSettings`, or `CLAUDE_CODE_AUTO_COMPACT_WINDOW` in `env`), `MAX_MCP_OUTPUT_TOKENS` under 25000 in `env`, or `CLAUDE_CODE_SUBAGENT_MODEL` on Haiku or Sonnet with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` when it differs from the main model's family; permissions defined (4). `alwaysThinkingEnabled: false` is not counted: it has no effect on Opus 5.5 and later, Sonnet 5.5 and later, Haiku 5.5 or the Fable models, which always think ([model config](https://code.claude.com/docs/en/model-config), read 2026-12-22). `bashOutputMaxChars` is not counted: the settings reference documents it as a way to raise the Bash limit. Findings with no score change: `CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION` in `env` does nothing since v2.1.224 ([env vars](https://code.claude.com/docs/en/env-vars), read 2026-11-03), and a pinned Haiku 5.5 with no auto-compact window under 1,000,000 gets a note that a request over 100,000 prompt tokens pays $0.50/$2.50 on the whole request |
 | **MCP servers** | 15 | Total count across `.mcp.json` and `settings.json`: none 15, 1-3 13, 4-5 10, 6-8 6, 9-12 3, more 0. With tool search on (the default) each server adds its tool names and server instructions to context; full tool schemas load up front only when tool search is off |
 | **Hooks** | 10 | Hook entries in `.claude/settings.json`: 3 or more 10, 1-2 6, none 0, for budget tracking and cost logging. From claude-rate 0.4.0, hygiene findings with no score change, across `settings.json` and `settings.local.json`: handlers that never run (not an object with a `type` inside a matcher group's `hooks` array), missing or relative script paths, `claude -p` in a hook, and a shell-form PreToolUse or PermissionRequest hook that would run in PowerShell on Windows without Git Bash; plus notes for a SessionStart hook with no matcher, several Bash PreToolUse hooks returning `updatedInput`, and an interpreter that is not on PATH. Findings name the settings file, event, index and script path, never the command text |
 | **Security & hygiene** | 10 | `.env` / credentials presence vs `.gitignore` coverage, plus a regex scan for leaked API keys (`sk-...`, `AKIA...`, `ghp_...`) in tracked files |
@@ -421,7 +423,7 @@ With `--fix`, the File-read exclusions entries print the `.claudeignore` pattern
 
 ## Flags
 
-From `claude-rate --help` (claude-rate 0.4.1):
+From `claude-rate --help` (claude-rate 0.4.2):
 
 ```
 positional arguments:
@@ -523,7 +525,7 @@ $ echo $?
 On the example project above:
 
 ```bash
-claude-rate . --json | jq '.grade, .cost_estimate."sonnet-5-5".per_month'
+claude-rate . --json | jq '.grade, .cost_estimate."sonnet-5-6".per_month'
 # "C"
 # 32.4
 ```
@@ -543,23 +545,36 @@ The [web analyzer](https://sagargupta.online/claude-cost-optimizer/analyzer/) is
 
 ## Pricing data
 
-All cost estimates use Anthropic's published rates **verified 2026-11-10**:
+All cost estimates use Anthropic's published rates **verified 2026-12-22**:
 
-- Fable 5.2: $8/$40 per 1M tokens (1M context, released 2026-11-09) -- the most capable widely released model, 2x Opus 5.5 and 20% below Fable 5.1 on every rate ([pricing page](https://platform.claude.com/docs/en/about-claude/pricing), read 2026-11-10)
+- Fable 5.2: $8/$40 per 1M tokens (1M context, released 2026-11-09) -- the most capable widely released model, 2x Opus 5.6 and 20% below Fable 5.1 on every rate ([pricing page](https://platform.claude.com/docs/en/about-claude/pricing), read 2026-11-10)
 - Fable 5.1 and Fable 5: $10/$50 per 1M tokens (1M context, both legacy)
-- Opus 5.5: $4/$20 per 1M tokens (1M context, released 2026-09-22) -- Anthropic's recommended starting model for most workloads, and 20% below Opus 5
+- Opus 5.6: $4/$20 per 1M tokens (1M context, released 2026-12-21) -- the current Opus flagship and Anthropic's recommended starting model for most workloads
+- Opus 5.5: $4/$20 per 1M tokens (1M context, legacy) -- the same rates as Opus 5.6, and 20% below Opus 5
 - Opus 5 / 4.8 / 4.7 / 4.6: $5/$25 per 1M tokens (1M context, all legacy)
-- Sonnet 5.5: $2/$10 per 1M tokens (1M context, released 2026-09-28) -- the current Sonnet flagship, same rate and tokenizer as Sonnet 5, but its cache read is $0.10 (cut on 2026-10-07), half Sonnet 5's $0.20
+- Sonnet 5.6: $2/$10 per 1M tokens (1M context, released 2026-12-21) -- the current Sonnet flagship, same rates as Sonnet 5.5
+- Sonnet 5.5: $2/$10 per 1M tokens (1M context, legacy) -- same rate and tokenizer as Sonnet 5, but its cache read is $0.10, half Sonnet 5's $0.20
 - Sonnet 5: $2/$10 per 1M tokens (1M context, legacy) -- the permanent standard rate; the increase to $3/$15 was cancelled
 - Sonnet 4.6: $3/$15 per 1M tokens (1M context, legacy)
 - Haiku 5.5 (`haiku-5-5`): $0.10/$0.50 per 1M tokens up to 100K prompt tokens, $0.50/$2.50 above (1M context, released 2026-10-07) -- the current Haiku and the first model priced by prompt length
 - Haiku 4.5 (`haiku-4-5`): $1/$5 per 1M tokens (200K context, legacy)
 - Opus 4.1: $15/$75 per 1M tokens (200K context; retired on the Claude API on 2026-08-05, still served on Bedrock and Google Cloud), so transcripts and bills that still use it are priced ([pricing page](https://platform.claude.com/docs/en/about-claude/pricing), read 2026-11-03)
 - Model ids are matched whole (claude-rate 0.4.0 or later): a plain, Bedrock (`anthropic.claude-...`) or dated id maps to its row, and an id the table does not carry, such as a point release newer than this file, is counted but not priced and listed by id. Mythos 5.2, Mythos 5.1 and Mythos 5 are priced as Fable 5.2, Fable 5.1 and Fable 5, Opus 4.5 as Opus 4.6, Opus 4 as Opus 4.1, and Sonnet 4.5 and Sonnet 4 as Sonnet 4.6, the rows with the same rates
-- Cache hit: three multipliers -- 0.1x base input on most models (Haiku 5.5: $0.01/1M, or $0.05 over 100K), 0.05x on Opus 5.5 ($0.20/1M) and Sonnet 5.5 ($0.10/1M), 0.025x on Fable 5.2 ($0.20/1M) and Fable 5.1 ($0.25/1M); 5m write: 1.25x; 1h write: 2x
-- Every model on the Claude 4.7+ tokenizer (Opus 4.7 and later, Fable, Sonnet 5 and 5.5, Haiku 5.5) includes a +30% tokenizer overhead: Anthropic's [pricing page](https://platform.claude.com/docs/en/about-claude/pricing) puts it at approximately 30% more tokens for the same text. Opus 4.6, Sonnet 4.6 and Haiku 4.5 use the previous tokenizer
+- Cache hit: three multipliers -- 0.1x base input on most models (Haiku 5.5: $0.01/1M, or $0.05 over 100K), 0.05x on Opus 5.6 and 5.5 ($0.20/1M) and Sonnet 5.6 and 5.5 ($0.10/1M), 0.025x on Fable 5.2 ($0.20/1M) and Fable 5.1 ($0.25/1M); 5m write: 1.25x; 1h write: 2x
+- Every model on the Claude 4.7+ tokenizer (Opus 4.7 and later, Fable, Sonnet 5 and later, Haiku 5.5) includes a +30% tokenizer overhead: Anthropic's [pricing page](https://platform.claude.com/docs/en/about-claude/pricing) puts it at approximately 30% more tokens for the same text. Opus 4.6, Sonnet 4.6 and Haiku 4.5 use the previous tokenizer
 - Each turn is billed the way Claude Code caches a conversation ([prompt caching docs](https://code.claude.com/docs/en/prompt-caching)): turn 1 writes the whole prompt at the 5-minute write rate (1.25x input), and every later turn reads the previous request from cache and writes only the new ~1,500-token exchange
 - Haiku 5.5 is priced turn by turn, the way Anthropic bills each request on its own: a turn whose estimated prompt (after the tokenizer overhead) is over 100,000 tokens is priced at $0.50/$2.50 for input, cache and output alike. The example above stays under 100K on every turn
+
+### Opus 5.6 and Sonnet 5.6 cost gotchas
+
+Both bill the same rates as their 5.5 versions, so what can move the bill is behaviour:
+
+- **Sonnet 5.6 defaults to `medium` effort** (Sonnet 5.5: `high`) and thinking can't be turned off: `thinking: {type: "between_tools"}` returns a 400.
+- **Sonnet 5.6 can use more tokens on the same task.** In Anthropic's testing it pulled more tools into context and cost around 10% more than Sonnet 5.5 at default levels in Claude Code; `low` effort costs less than `medium` ([prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6), read 2026-12-22).
+- **Opus 5.6 can read more than a task needs** with search or document tools. In Anthropic's testing a prompt that keeps research focused cut cost 10-33% on document and research tasks; it is not recommended for coding ([prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6), read 2026-12-22).
+- **Editing earlier turns returns a 400 by default** on both, so keep history append-only.
+- **No 300K Batch output** on either: the `output-300k-2026-03-24` header has no effect.
+- **In Claude Code v2.1.354 or later, `opus` and `sonnet` are the 5.6 models** on the Anthropic API, Claude Platform on AWS, Bedrock, Google Cloud and Foundry. Exceptions: some Bedrock EU, Japan and Australia regions can keep Opus 5.5 and Sonnet 4.5, Mantle does not have 5.6 yet, Claude apps gateway sessions stay on 5.5, and a saved `opus` alias with fast mode on stays on Opus 5.5.
 
 ### Opus 5.5 cost gotchas
 
@@ -580,7 +595,7 @@ Sonnet 5.5 costs the same as Sonnet 5 ($2/$10) and uses the same tokenizer, so m
 - **Effort levels are recalibrated.** The same level does not produce the same amount of thinking as on Sonnet 5, so re-run your effort sweep. Anthropic's starting points: `high` in general, `medium` for well-specified agentic coding.
 - **Forced `tool_choice` (`any` / `tool`) returns a 400**, as do non-default `temperature` / `top_p` / `top_k`. Use `auto` with strict tool use or structured outputs.
 - **Minimum cacheable prompt is 512 tokens** (1,024 on Sonnet 5), so short system prompts that never cached on Sonnet 5 now do.
-- **In Claude Code, `sonnet` is Sonnet 5.5 only on the Anthropic API.** On Bedrock, Google Cloud (Google managed, formerly Vertex AI) and Foundry it is Sonnet 4.5 ($3/$15, 200K context; deprecated, retirement scheduled for 2026-11-30), and on Claude Platform on AWS it is Sonnet 4.6 ($3/$15). Pin `claude-sonnet-5-5` (Bedrock: `anthropic.claude-sonnet-5-5`) or set `ANTHROPIC_DEFAULT_SONNET_MODEL`. Needs Claude Code v2.1.284 or later.
+- **From Claude Code v2.1.354, `sonnet` means Sonnet 5.6.** To stay on 5.5, pin `claude-sonnet-5-5` (Bedrock: `anthropic.claude-sonnet-5-5`) or set `ANTHROPIC_DEFAULT_SONNET_MODEL`.
 
 ### Haiku 5.5 cost gotchas
 
@@ -595,12 +610,14 @@ Haiku 5.5 is 10x cheaper per token than Haiku 4.5 up to 100K prompt tokens and 2
 
 ### Fast Mode
 
-`speed: "fast"` is **Fable 5.2, Mythos 5.2, Opus 5.5, Opus 5 and Opus 4.8 only**, at a flat **2x** of each model's base: $16/$80 on Fable 5.2 and Mythos 5.2, $8/$40 on Opus 5.5, $10/$50 on Opus 5 and Opus 4.8. Fable 5.2 has it with no beta header on the Claude API, both Claude Models on Google Cloud offerings (Google sets the price on the Google-managed one) and Microsoft Foundry hosted on Anthropic, where it is a separate model, `claude-fable-5-2-fast`; in Claude Code, `/fast` on Fable 5.2 needs v2.1.321 or later. Cache multipliers stack on the fast rate, so Fable 5.2 fast reads cache at $0.40 and writes at $20 (5m) or $32 (1h) (computed: 0.025x, 1.25x and 2x of $16). Opus 5.5 has it generally available (out of research preview since 2026-10-15) with no beta header, on the Claude API, Claude Models on Google Cloud (Anthropic managed) and Microsoft Foundry. Opus 5 and Opus 4.8 are a research preview on the Claude API only and need the `fast-mode-2026-02-01` beta header; Opus 4.8's fast mode is deprecated (2026-10-30) and removed on 2026-11-30, after which `speed: "fast"` on `claude-opus-4-8` returns an error with no fallback. The older 6x tier no longer exists. Opus 4.7 returns an error on `speed: "fast"` with no fallback, and Opus 4.6 accepts the field but silently runs at standard speed and standard rates (`usage.speed` comes back `"standard"`). Managed Agents support it on the Claude API only. It cannot combine with Batch or Priority Tier, and fast and standard speed keep separate prompt caches, so switching speeds invalidates the cache. In Claude Code, subscription users pay for fast mode with usage credits only ([fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) and [Claude Code fast mode](https://code.claude.com/docs/en/fast-mode), read 2026-11-10).
+`speed: "fast"` is **Fable 5.2, Mythos 5.2, Opus 5.6, Opus 5.5 and Opus 5 only**, at a flat **2x** of each model's base: $16/$80 on Fable 5.2 and Mythos 5.2, $8/$40 on Opus 5.6 and 5.5, $10/$50 on Opus 5. Opus 5.6 has it on Claude Models on Google Cloud only; it is not generally available on the Claude API, where Claude Code with fast mode on uses Opus 5.5. Fable 5.2 has it with no beta header on the Claude API, both Claude Models on Google Cloud offerings (Google sets the price on the Google-managed one) and Microsoft Foundry hosted on Anthropic, where it is a separate model, `claude-fable-5-2-fast`; in Claude Code, `/fast` on Fable 5.2 needs v2.1.321 or later. Cache multipliers stack on the fast rate, so Fable 5.2 fast reads cache at $0.40 and writes at $20 (5m) or $32 (1h) (computed: 0.025x, 1.25x and 2x of $16). Opus 5.5 has it generally available (out of research preview since 2026-10-15) with no beta header, on the Claude API, Claude Models on Google Cloud (Anthropic managed) and Microsoft Foundry. Opus 5 is a research preview on the Claude API only and needs the `fast-mode-2026-02-01` beta header. Opus 4.8's fast mode was removed on 2026-11-30: `speed: "fast"` on `claude-opus-4-8` returns an error. The older 6x tier no longer exists. Opus 4.7 returns an error on `speed: "fast"` with no fallback, and Opus 4.6 accepts the field but silently runs at standard speed and standard rates (`usage.speed` comes back `"standard"`). Managed Agents support it on the Claude API only. It cannot combine with Batch or Priority Tier, and fast and standard speed keep separate prompt caches, so switching speeds invalidates the cache. In Claude Code, subscription users pay for fast mode with usage credits only ([fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode) and [Claude Code fast mode](https://code.claude.com/docs/en/fast-mode), read 2026-12-22).
 
 Sources:
 - [platform.claude.com/docs/en/about-claude/pricing](https://platform.claude.com/docs/en/about-claude/pricing)
 - [platform.claude.com/docs/en/models/overview](https://platform.claude.com/docs/en/models/overview)
 - [platform.claude.com/docs/en/build-with-claude/fast-mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode)
+- [platform.claude.com/docs/en/models/opus-5-6/overview](https://platform.claude.com/docs/en/models/opus-5-6/overview)
+- [platform.claude.com/docs/en/models/sonnet-5-6/overview](https://platform.claude.com/docs/en/models/sonnet-5-6/overview)
 - [platform.claude.com/docs/en/models/opus-5-5/overview](https://platform.claude.com/docs/en/models/opus-5-5/overview)
 - [platform.claude.com/docs/en/models/sonnet-5-5/overview](https://platform.claude.com/docs/en/models/sonnet-5-5/overview)
 - [platform.claude.com/docs/en/models/haiku-5-5/overview](https://platform.claude.com/docs/en/models/haiku-5-5/overview)

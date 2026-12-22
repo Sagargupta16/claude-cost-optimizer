@@ -73,7 +73,7 @@ const defaults: CalculatorInputs = { ...DEFAULT_INPUTS }
 describe('calculate', () => {
   it('keeps the pre-session-events defaults: no breaks, the 5-minute TTL, no compaction, a 3,500-token base', () => {
     expect(defaults).toMatchObject({
-      model: 'opus-5-5',
+      model: 'opus-5-6',
       turnsPerSession: 30,
       claudeMdLines: 100,
       sessionsPerDay: 3,
@@ -92,10 +92,12 @@ describe('calculate', () => {
 
   it('prices the calculator default session at $0.7419 (CHANGELOG 1.16.0)', () => {
     // 100 lines x 10 + 3,500 system + 2 x 1,500 MCP + 2,000 file read = 9,500 tokens on turn 1.
+    expect(sessionCostForModel(defaults, 'opus-5-6')).toBeCloseTo(0.7419, 4)
+    // Opus 5.5 has the same rates, so the same session costs the same.
     expect(sessionCostForModel(defaults, 'opus-5-5')).toBeCloseTo(0.7419, 4)
     expect(calculate(defaults).monthlyCost).toBeCloseTo(0.7419 * 66, 2)
     // The same session as the README loop with a 7,500-token prefix (9,500 minus the file read).
-    expect(sessionCostForModel(defaults, 'opus-5-5')).toBeCloseTo(readmeSession(7_500, true), 12)
+    expect(sessionCostForModel(defaults, 'opus-5-6')).toBeCloseTo(readmeSession(7_500, true), 12)
   })
 
   it('leaves the default optimized figures where they were before the session events', () => {
@@ -103,6 +105,8 @@ describe('calculate', () => {
     expect(calculate(defaults).optimizedCost).toBeCloseTo(33.447249, 6)
     expect(calculate({ ...defaults, model: 'sonnet-5-5' }).monthlyCost).toBeCloseTo(24.4827, 6)
     expect(calculate({ ...defaults, model: 'sonnet-5-5' }).optimizedCost).toBeCloseTo(16.924149, 6)
+    expect(calculate({ ...defaults, model: 'sonnet-5-6' }).monthlyCost).toBeCloseTo(24.4827, 6)
+    expect(calculate({ ...defaults, model: 'sonnet-5-6' }).optimizedCost).toBeCloseTo(16.924149, 6)
   })
 
   it('keeps the what-if levers out of the estimate', () => {
@@ -153,10 +157,15 @@ describe('calculate', () => {
   })
 
   it('ignores Fast Mode on a model that does not support it', () => {
-    expect(sessionCostForModel({ ...defaults, fastMode: true }, 'sonnet-5-5')).toBeCloseTo(
-      sessionCostForModel(defaults, 'sonnet-5-5'),
-      10,
-    )
+    for (const id of ['sonnet-5-6', 'sonnet-5-5', 'opus-4-8'] as const) {
+      expect(sessionCostForModel({ ...defaults, fastMode: true }, id), id).toBeCloseTo(sessionCostForModel(defaults, id), 10)
+    }
+  })
+
+  it('doubles Opus 5.6 under Fast Mode and says it is Google Cloud only', () => {
+    const fast = sessionCostForModel({ ...defaults, fastMode: true }, 'opus-5-6')
+    expect(fast).toBeCloseTo(2 * sessionCostForModel(defaults, 'opus-5-6'), 10)
+    expect(MODELS['opus-5-6'].fastModeStatus).toBe('Google Cloud only, not the Claude API')
   })
 
   it('never reports an optimized cost above the current one', () => {
@@ -193,7 +202,7 @@ describe('calculate', () => {
       compactAtTurn: 18,
       postCompactTokens: 4_000,
     }
-    for (const id of ['opus-5-5', 'sonnet-5-5', 'haiku-5-5', 'fable-5-1'] as const) {
+    for (const id of ['opus-5-6', 'sonnet-5-6', 'haiku-5-5', 'fable-5-1'] as const) {
       const result = calculate({ ...inputs, model: id })
       expect(sessionCostForModel({ ...inputs, model: id }, id) * 66, id).toBeCloseTo(result.monthlyCost, 10)
       expect(sessionCostForModel(inputs, id), id).not.toBeCloseTo(sessionCostForModel(defaults, id), 4)

@@ -78,11 +78,13 @@ describe('turnInputCost', () => {
 })
 
 describe('cache multipliers', () => {
-  // The three multipliers the docs keep repeating: 0.1x by default, 0.05x on Opus 5.5
-  // and Sonnet 5.5, 0.025x on Fable 5.2, Mythos 5.2, Fable 5.1 and Mythos 5.1.
+  // The three multipliers the docs keep repeating: 0.1x by default, 0.05x on Opus and
+  // Sonnet 5.6 and 5.5, 0.025x on Fable 5.2, Mythos 5.2, Fable 5.1 and Mythos 5.1.
   it.each([
     ['opus-5', 0.9],
     ['haiku-5-5', 0.9],
+    ['opus-5-6', 0.95],
+    ['sonnet-5-6', 0.95],
     ['opus-5-5', 0.95],
     ['sonnet-5-5', 0.95],
     ['fable-5-2', 0.975],

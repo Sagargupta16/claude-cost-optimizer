@@ -29,8 +29,8 @@ Assumptions, each of which you can change in the formula:
 
 - **One tool call reads `F` in both paths**, so the main thread sends the same number of requests either way and the cost of its existing context cancels out. A read spread over many calls makes the main-thread path dearer, because each call is another main-thread request that re-reads the whole prefix.
 - **The subagent makes two requests**: one to call the tool, one to write the summary. Tool-call arguments other than `D` are left out.
-- **Reasoning tokens are left out.** Opus 5.5 always thinks and Haiku 5.5 thinks by default; both bill reasoning as output, so add a subagent's reasoning to `S` and the main thread's extra reasoning to `D`.
-- **Every request uses the 5-minute TTL**, the case on an API key. Subagents use five minutes on every plan; a subscription's main conversation writes at the 1-hour rate ($8.00 on Opus 5.5), which raises the main-thread path and the `(D + S)` term alike ([prompt caching](https://code.claude.com/docs/en/prompt-caching), read 2026-11-03).
+- **Reasoning tokens are left out.** Opus 5.6 always thinks and Haiku 5.5 thinks by default; both bill reasoning as output, so add a subagent's reasoning to `S` and the main thread's extra reasoning to `D`.
+- **Every request uses the 5-minute TTL**, the case on an API key. Subagents use five minutes on every plan; a subscription's main conversation writes at the 1-hour rate ($8.00 on Opus 5.6), which raises the main-thread path and the `(D + S)` term alike ([prompt caching](https://code.claude.com/docs/en/prompt-caching), read 2026-11-03).
 - **Forks are left out.** A fork inherits the parent's system prompt, tools and history, so its first request reads the parent's cache instead of writing a fresh `O`.
 
 **Haiku 5.5's 100K line.** Each request is priced on its own prompt length, cache reads and writes included. Request 2's prompt is `O + F`; when that is over 100,000 tokens, the whole request pays $0.625 write, $0.05 hit and $2.50 output instead of $0.125, $0.01 and $0.50.
@@ -39,17 +39,17 @@ Assumptions, each of which you can change in the formula:
 
 | Model | `w` (5-minute write) | `h` (cache hit) | `o` (output) |
 |-------|:--------------------:|:---------------:|:------------:|
-| Opus 5.5 | $5.00 ($4 base x 1.25) | $0.20 | $20.00 |
+| Opus 5.6 | $5.00 ($4 base x 1.25) | $0.20 | $20.00 |
 | Haiku 5.5, prompt <= 100K | $0.125 | $0.01 | $0.50 |
 | Haiku 5.5, prompt > 100K | $0.625 | $0.05 | $2.50 |
 
-Two subagents are priced: one pinned to Haiku 5.5 (`model: haiku` on the Anthropic API), and one that inherits the main conversation's Opus 5.5, which is what the built-in Explore subagent does when the main conversation runs on Opus 5.5 ([Guide 07](../guides/07-mcp-agent-costs.md#model-selection-for-subagents)).
+Two subagents are priced: one pinned to Haiku 5.5 (`model: haiku` on the Anthropic API), and one that inherits the main conversation's Opus 5.6, which is what the built-in Explore subagent does when the main conversation runs on Opus 5.6 ([Guide 07](../guides/07-mcp-agent-costs.md#model-selection-for-subagents)).
 
 ## Results
 
-Main thread on Opus 5.5. `D` = 300 tokens, `S` = 500 tokens, `O` = 20,000 or 60,000 tokens (illustrative). The cheapest path in each row is in bold.
+Main thread on Opus 5.6. `D` = 300 tokens, `S` = 500 tokens, `O` = 20,000 or 60,000 tokens (illustrative). The cheapest path in each row is in bold.
 
-| `F` | `T` | Read on main | Haiku 5.5 sub, `O` 20K | Haiku 5.5 sub, `O` 60K | Opus 5.5 sub, `O` 20K | Opus 5.5 sub, `O` 60K |
+| `F` | `T` | Read on main | Haiku 5.5 sub, `O` 20K | Haiku 5.5 sub, `O` 60K | Opus 5.6 sub, `O` 20K | Opus 5.6 sub, `O` 60K |
 |----:|----:|:------------:|:----------------------:|:----------------------:|:---------------------:|:---------------------:|
 | 2,000 | 5 | **$0.0120** | $0.0140 | $0.0194 | $0.1348 | $0.3428 |
 | 2,000 | 20 | $0.0180 | **$0.0164** | $0.0218 | $0.1372 | $0.3452 |
@@ -69,13 +69,13 @@ Main thread on Opus 5.5. `D` = 300 tokens, `S` = 500 tokens, `O` = 20,000 or 60,
 |----------|----:|--------:|---------:|---------:|
 | Haiku 5.5 | 20,000 | 2,400 | 1,900 | 1,500 |
 | Haiku 5.5 | 60,000 | 3,300 | 2,500 | 1,800 |
-| Opus 5.5 (inherited) | 20,000 | 124,900 | 31,900 | 13,200 |
-| Opus 5.5 (inherited) | 60,000 | 332,900 | 83,900 | 34,100 |
+| Opus 5.6 (inherited) | 20,000 | 124,900 | 31,900 | 13,200 |
+| Opus 5.6 (inherited) | 60,000 | 332,900 | 83,900 | 34,100 |
 
 What the tables say, on these assumptions:
 
-- **A Haiku 5.5 subagent repays its overhead on reads of a few thousand tokens.** Its whole prefix costs about a fortieth of Opus 5.5's per token, so the main thread's write of `D + S` dominates its cost.
-- **A subagent that inherits Opus 5.5 rarely pays on tokens alone.** It writes `O` at the same $5.00 the main thread would pay for `F`, so it wins only when `F` is large and many main-thread requests follow. That is the Explore default; pin a cheaper model to change it.
+- **A Haiku 5.5 subagent repays its overhead on reads of a few thousand tokens.** Its whole prefix costs about a fortieth of Opus 5.6's per token, so the main thread's write of `D + S` dominates its cost.
+- **A subagent that inherits Opus 5.6 rarely pays on tokens alone.** It writes `O` at the same $5.00 the main thread would pay for `F`, so it wins only when `F` is large and many main-thread requests follow. That is the Explore default; pin a cheaper model to change it.
 - **Crossing the 100K line costs Haiku 5.5 more than it saves.** At `O` = 60,000 and `F` = 50,000 the subagent's own share is $0.0430 instead of $0.0146 below the line, 2.9x (computed: 0.0430 / 0.0146). Keep `O + F` under 100,000 tokens, or let `omitClaudeMd` and a smaller tool set shrink `O`.
 
 ## Worked Example

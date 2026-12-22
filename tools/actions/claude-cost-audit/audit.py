@@ -187,7 +187,7 @@ def score_file_read_exclusions(project: Path) -> dict:
 
 
 # Shared rubric, added 2026-11-03 (settings, env-vars and model-config references,
-# read that day): an auto-compact window under the 1,000,000 default (top-level
+# read that day): an auto-compact window under 1,000,000 (top-level
 # autoCompactWindow, a modelSettings entry, or env CLAUDE_CODE_AUTO_COMPACT_WINDOW),
 # env MAX_MCP_OUTPUT_TOKENS under its 25,000 default, and env
 # CLAUDE_CODE_SUBAGENT_MODEL on haiku or sonnet only with
@@ -212,8 +212,8 @@ DEAD_SUBAGENT_KEY_FINDING = (
     "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS limits how many subagents run at once."
 )
 HAIKU_WINDOW_FINDING = (
-    "model is Haiku 5.5 with no auto-compact window. It auto-compacts at about 967K tokens by "
-    "default (code.claude.com/docs/en/model-config, read 2026-11-03), but a request whose prompt "
+    "model is Haiku 5.5 with no auto-compact window. It auto-compacts near 400K tokens by "
+    "default (code.claude.com/docs/en/model-config, read 2026-12-22), but a request whose prompt "
     "is over 100,000 tokens pays $0.50/$2.50 per 1M on the whole request instead of $0.10/$0.50, "
     "5x. Run /autocompact 100k in a Haiku 5.5 session, or set modelSettings "
     '{"claude-haiku-5-5": {"autoCompactWindow": 100000}}.'
@@ -247,7 +247,7 @@ def _model_family(model: object) -> str | None:
 
 
 def _window_set(data: dict) -> bool:
-    """An auto-compact window under the 1M default: top-level, per model, or the env variable."""
+    """An auto-compact window under 1M: top-level, per model, or the env variable."""
     low, high = WINDOW_RANGE
     values = [_setting_tokens(data.get("autoCompactWindow"))]
     values += [_setting_tokens(_object(conf).get("autoCompactWindow")) for conf in _object(data.get("modelSettings")).values()]
@@ -298,9 +298,9 @@ def has_cost_controls(data: dict) -> bool:
 
     Value-aware on purpose: "fastMode": true doubles the bill and a high
     "effortLevel" raises it, so presence of the key is not enough.
-    "alwaysThinkingEnabled": false does not count: it has no effect on Opus 5.5,
-    Sonnet 5.5, Haiku 5.5 or the Fable models, which always think
-    (code.claude.com/docs/en/settings-reference, read 2026-11-01).
+    "alwaysThinkingEnabled": false does not count: it has no effect on Opus 5.5
+    and later, Sonnet 5.5 and later, Haiku 5.5 or the Fable models, which always
+    think (code.claude.com/docs/en/model-config, read 2026-12-22).
     """
     effort = data.get("effortLevel")
     if isinstance(effort, str) and effort.strip().lower() in ("low", "medium"):
