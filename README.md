@@ -423,6 +423,7 @@ If you found this useful, check out my other AI/Claude tools:
 
 | Project | Description |
 |---------|-------------|
+| [farrier](https://github.com/Sagargupta16/farrier) | Claude Code plugin that repairs a setup that has grown: trims and corrects CLAUDE.md, rules, skills and memory notes on copies, tests old against new with your own prompts, and can undo it |
 | [claude-code-recipes](https://github.com/Sagargupta16/claude-code-recipes) | 47 copy-paste recipes for Claude Code - commands, subagents, hooks, skills |
 | [claude-skills](https://github.com/Sagargupta16/claude-skills) | Custom Claude Code plugin marketplace with dev-workflow, FARM stack, and more |
 | [agent-recipes](https://github.com/Sagargupta16/agent-recipes) | AI agent workflows for real-world dev tasks - code review, testing, security |
