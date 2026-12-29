@@ -14,7 +14,8 @@ overrides:
   # via percent-encoded octets, mailto header injection
   fast-uri: '>=4.1.5'
   # CORS ReDoS, language-middleware DoS, memo() SSR cross-user disclosure,
-  # Connection-header leak in the proxy helper, hono/jsx boundary XSS
-  hono: '>=4.13.7'
+  # Connection-header leak in the proxy helper, hono/jsx boundary XSS,
+  # unchecked Host header in the AWS Lambda adapter. Below 5: the SDK takes ^4.
+  hono: '>=4.13.26 <5'
   # serve-static path traversal on Windows via encoded backslash
   '@hono/node-server': '>=1.19.15'
