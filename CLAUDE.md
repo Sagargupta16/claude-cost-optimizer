@@ -25,6 +25,7 @@ npm test --prefix site
 - The site deploys to GitHub Pages on a push to `main` that touches `site/**`.
 - After a tool is added or moved, re-render `docs/diagrams/toolkit.yaml`; after the pricing source, a rate copy, distribution or a CI check changes, re-render `build.yaml`.
 - `docs/assets/terminal-demo.svg` is real `rate.py .` output from `scripts/render-terminal-demo.py`; re-run it after a rate or rubric change. `scripts/capture-screenshots.py` makes the README screenshots and social preview.
+- `docs/readme/*.svg` (the two README pictures) come from `scripts/build_pictures.py`: never edit them, re-run it after a rate, `SKILL.md` or worked-example change.
 - `claude-rate` and `mcp-cost-server` are not on PyPI or npm (checked 2026-12-29). `release-tools.yml` publishes them on `claude-rate-v*` and `mcp-cost-server-v*` tags once each registry trusts the workflow (`tools/README.md`, "Releasing").
 - `.claude/settings.json` runs this repo's own `hooks/` (budget caps, cost log, session summary) in every session here; the other hooks are opt-in through `hooks/settings-example.json`.
 
