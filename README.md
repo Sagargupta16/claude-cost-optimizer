@@ -52,11 +52,11 @@ irm https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/to
   <source media="(max-width: 1011px) and (prefers-color-scheme: dark)" srcset="docs/readme/how-it-works-dark-phone.svg">
   <source media="(max-width: 1011px)" srcset="docs/readme/how-it-works-light-phone.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/how-it-works-dark.svg">
-  <img src="docs/readme/how-it-works-light.svg" width="880" alt="One example session of 30 turns on Opus 5.6, at the posted rates of 2026-12-22. Every turn sends the whole talk again: 17,000 tokens on turn 1, 60,500 on turn 30, 1,177,500 in all, for $0.82. Sent again, read from the cache at $0.20 per 1M tokens: 94% of the tokens, 27% of the bill; the templates give you a short CLAUDE.md and cache-guard.sh warns before a cache break. New this turn, written to the cache at $5.00: 5% of the tokens, 37% of the bill; claude-rate --fix prints Read rules for build files and output-trim.sh trims long build and test output. Output, answers and thinking, at $20.00: 1% of the tokens, 36% of the bill; cost-mode gives shorter answers and suggests /effort low for routine turns. claude-rate --usage prints this split from your own last 30 days, read on your machine.">
+  <img src="docs/readme/how-it-works-light.svg" width="880" alt="One example session of 30 turns on Opus 5.6, at the posted rates of 2026-12-22. Every turn sends the whole talk again: 17,000 tokens on turn 1, 60,500 on turn 30, 1,177,500 in all, for $0.82. Sent again, read from the cache at $0.20 per 1M tokens: 94% of the tokens, 27% of the bill; the templates give you a short CLAUDE.md and cache-guard.sh warns on a model switch. New this turn, written to the cache at $5.00: 5% of the tokens, 37% of the bill; claude-rate --fix prints Read rules for build files and output-trim.sh trims passing build and test runs. Output, answers and thinking, at $20.00: 1% of the tokens, 36% of the bill; cost-mode gives shorter answers and suggests /effort low for routine turns. claude-rate --usage prints this split from your own last 30 days, read on your machine.">
 </picture>
 </p>
 
-1. **Every turn sends the whole conversation again.** The cache makes that part cheap, $0.20 instead of $4.00 per 1M tokens on Opus 5.6. A pause longer than the cache lifetime or a switch of model breaks it, and the next turn writes everything again at $5.00.
+1. **Every turn sends the whole conversation again.** The cache makes that part cheap, $0.20 instead of $4.00 per 1M tokens on Opus 5.6. A pause longer than the cache lifetime or a switch of model breaks it, and the next turn writes everything again at the write price: $5.00 on Opus 5.6 ($8.00 with the one-hour cache), or the new model's after a switch.
 2. **What is new goes in at $5.00** ($8.00 with the one-hour cache): the files Claude read, what a command printed, its last answer. From then on it is part of what every later turn sends.
 3. **Output costs $20.00, 100 times a token read from the cache.** Thinking is billed as output too, and lower effort shortens it; a rule about short answers does not.
 4. **Your split will differ.** The picture is the session of [Before vs After](#before-vs-after): arithmetic with the posted rates, not a measurement. `claude-rate --usage` prints the split of your own sessions.
@@ -248,7 +248,7 @@ Its first rule is to keep every technical detail and cut the rest. Code in commi
 
 ## CLI Tools
 
-The 8 tools in `tools/`, plus the budget hooks in `hooks/`. [claude-rate](#rate-your-setup) is the one to start with. The others run from a clone:
+The 8 tools in `tools/`, plus the budget hooks in `hooks/`. [claude-rate](#rate-your-setup) is the one to start with. Most of the others run from a clone:
 
 ```bash
 git clone https://github.com/Sagargupta16/claude-cost-optimizer
@@ -274,7 +274,7 @@ To use them, put your path into [`hooks/settings-example.json`](hooks/settings-e
 |------|--------------|
 | `budget-tracker.sh` | Counts tool calls and warns near the limit. With `BUDGET_SESSION_USD`, `BUDGET_DAY_USD` or `BUDGET_TURN_USD` set, claude-rate prices the transcript and the hook asks before the next tool call once a cap is reached |
 | `cache-guard.sh` | Shows what a `/model` switch or a stale resume costs in cache re-writes before you pay it |
-| `cost-logger.sh`, `session-summary.sh` | Log an estimate per tool call, and a summary when the session ends |
+| `cost-logger.sh` (not in the example settings), `session-summary.sh` | Log an estimate per tool call, and a summary when the session ends |
 | `output-trim.sh` (opt-in) | Trims long output of green build and test runs before Claude reads it |
 | `handoff-loader.sh` (opt-in) | Loads the notes `/handoff` wrote, once, after `/clear` |
 
@@ -528,7 +528,7 @@ Batch is 50% off input and output and stacks with caching. A prompt under the mi
 
 The spec behind the picture is [`docs/diagrams/toolkit.yaml`](docs/diagrams/toolkit.yaml), rendered with [orrery](https://github.com/Sagargupta16/orrery).
 
-One pricing reference feeds every surface: the skill, the web tools, the CLI graders, the MCP server and the VS Code extension. Each carries its own copy of the rates, because each has to run on its own (claude-rate streams into `python -` with no install). CI fails a pull request when any rate value in the six code copies disagrees with `rate.py`, when a file's verified-date stamp disagrees with the canonical one, or when a file still calls a passed retirement date upcoming. Each implementation of the cost math has a test suite pinned to the worked example below. Once a week, and on demand, the [pricing-drift workflow](.github/workflows/pricing-drift.yml) runs `scripts/check-live-pricing.py` against Anthropic's live pricing page and opens or updates one "Live pricing drift" issue when the page and `rate.py` differ.
+One pricing reference feeds every surface: the skill, the web tools, the CLI graders, the MCP server and the VS Code extension. Each carries its own copy of the rates, because each has to run on its own (claude-rate streams into `python -` with no install). CI fails a pull request when any rate value in the six code copies disagrees with `rate.py`, when a file's verified-date stamp disagrees with the canonical one, or when a file still calls a passed retirement date upcoming. Each implementation of the cost math has a test suite pinned to the [worked example](#before-vs-after) above. Once a week, and on demand, the [pricing-drift workflow](.github/workflows/pricing-drift.yml) runs `scripts/check-live-pricing.py` against Anthropic's live pricing page and opens or updates one "Live pricing drift" issue when the page and `rate.py` differ.
 
 <details>
 <summary><b>How it is built and shipped</b></summary>

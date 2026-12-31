@@ -631,11 +631,11 @@ PARTS = [
 ACTS = [
     [
         ("templates/", "a short CLAUDE.md"),
-        ("cache-guard.sh", "warns before a cache break"),
+        ("cache-guard.sh", "warns on a model switch"),
     ],
     [
         ("claude-rate --fix", "Read rules for build files"),
-        ("output-trim.sh", "trims long build and test output"),
+        ("output-trim.sh", "trims passing build and test runs"),
     ],
     [("cost-mode", "shorter answers"), ("/effort low", "suggested for routine turns")],
 ]
