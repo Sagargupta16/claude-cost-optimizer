@@ -134,7 +134,7 @@ the net dollars per run for the model that was run.
 
 Methods borrowed, with what each source's own page supports:
 
-- **JayPokale/Chisle** (MIT): its [rerun write-up](https://github.com/JayPokale/Chisle/blob/HEAD/benchmarks/results/2026-10-12-tools-off-rerun.md)
+- **JayPokale/Chisle** (MIT): its [rerun write-up](https://github.com/JayPokale/Chisle/blob/b9c4ee5addd4265bd135d78a5d48609748e7ff14/benchmarks/results/2026-10-12-tools-off-rerun.md)
   publishes arms that lose and results that are not significant, reports a bootstrap interval for each arm, counts
   billed output as including reasoning, and pins the model and Claude Code version.
 - **thedotmack/claude-mem** (Apache-2.0): its [read-gate eval](https://github.com/thedotmack/claude-mem/blob/HEAD/tests/evals/read-gate/README.md)

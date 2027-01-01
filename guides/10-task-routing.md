@@ -196,7 +196,7 @@ This hook logs a cost estimate for each tool call, helping you understand where 
 # Use with PreToolUse hook to build cost awareness.
 
 # Claude Code sends the hook payload as JSON on stdin and sets no per-tool environment variables.
-TOOL="$(python3 -c 'import sys, json; print(json.load(sys.stdin).get("tool_name") or "unknown")' 2>/dev/null || echo unknown)"
+TOOL="$(python3 -I -c 'import sys, json; print(json.load(sys.stdin).get("tool_name") or "unknown")' 2>/dev/null || echo unknown)"
 LOG_DIR="${TMPDIR:-/tmp}/claude-cost-log"
 mkdir -p "$LOG_DIR"
 SESSION_LOG="$LOG_DIR/session-$(date +%Y%m%d).log"
