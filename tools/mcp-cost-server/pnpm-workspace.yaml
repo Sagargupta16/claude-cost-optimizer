@@ -16,6 +16,6 @@ overrides:
   # CORS ReDoS, language-middleware DoS, memo() SSR cross-user disclosure,
   # Connection-header leak in the proxy helper, hono/jsx boundary XSS,
   # unchecked Host header in the AWS Lambda adapter. Below 5: the SDK takes ^4.
-  hono: '>=4.13.26 <5'
+  hono: '<6'
   # serve-static path traversal on Windows via encoded backslash
   '@hono/node-server': '>=1.19.15'
