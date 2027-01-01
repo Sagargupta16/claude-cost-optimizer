@@ -19,18 +19,18 @@ Unlike the [web analyzer](https://sagargupta.online/claude-cost-optimizer/analyz
 
 ### One command, nothing installed
 
-The only requirement is Python 3.10 or later (preinstalled on most Linux distributions; on macOS it comes with the Xcode Command Line Tools). The script is streamed straight into Python, so nothing is installed or written to disk. Run it in your project directory:
+The only requirement is Python 3.10 or later (preinstalled on most Linux distributions; on macOS it comes with the Xcode Command Line Tools). The script is streamed straight into Python, so nothing is installed or written to disk. `-I` keeps Python from importing modules out of the folder you run it in, so keep it when you grade a repo you did not write. Run it in your project directory:
 
 Windows PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python - . --user --usage --fix
+irm https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python -I - . --user --usage --fix
 ```
 
 macOS, Linux, Git Bash, or Windows cmd (on Windows, `python` instead of `python3`):
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python3 - . --user --usage --fix
+curl -sSL https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python3 -I - . --user --usage --fix
 ```
 
 Drop `--user --usage` to grade only the project.
@@ -60,7 +60,7 @@ python tools/claude-rate/rate.py /path/to/project
 
 No external dependencies. Pure Python 3.10+ stdlib.
 
-Tests: `python -m unittest discover -s tools/claude-rate/tests -v` from the repo root, six files. `test_rate.py` pins the per-request billing, the Haiku 5.5 100,000-token boundary, the session estimate, model-id matching and the `--user` checks to values worked out by hand from the posted rates. `test_a1.py`, `test_a2.py` and `test_a3.py` run the `--usage` reports, the `--by`, `--what-if`, pace, plan and history reports, and `--tools` on synthetic transcripts. `test_b1.py` covers the project findings, the detected Read deny block and `--max-context-tokens`, and `test_c.py` the live modes.
+Tests: `python -m unittest discover -s tools/claude-rate/tests -v` from the repo root, seven files. `test_rate.py` pins the per-request billing, the Haiku 5.5 100,000-token boundary, the session estimate, model-id matching and the `--user` checks to values worked out by hand from the posted rates. `test_a1.py`, `test_a2.py` and `test_a3.py` run the `--usage` reports, the `--by`, `--what-if`, pace, plan and history reports, and `--tools` on synthetic transcripts. `test_b1.py` covers the project findings, the detected Read deny block and `--max-context-tokens`, `test_c.py` the live modes, and `test_planted.py` that a file planted in the graded folder never runs.
 
 ## Your whole setup and your real usage
 
@@ -68,8 +68,8 @@ The project grade only sees one directory. Two flags grade the rest, all from lo
 
 ```bash
 claude-rate . --user --usage --fix
-# no install (PowerShell: irm https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python - . --user --usage --fix):
-curl -sSL https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python3 - . --user --usage --fix
+# no install (PowerShell: irm https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python -I - . --user --usage --fix):
+curl -sSL https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python3 -I - . --user --usage --fix
 ```
 
 - **`--user`** grades `~/.claude` (or `$CLAUDE_CONFIG_DIR`), which loads in every project: always-loaded instructions (`CLAUDE.md` plus `rules/` files without `paths:` frontmatter, which load at launch), the skill listing, user and local MCP servers from `~/.claude.json`, cost controls in user settings, and user-level `Read(...)` deny rules. It reads counts and setting names only, never values. From claude-rate 0.4.0:
@@ -284,10 +284,10 @@ Opus high | ctx 8% | $0.01 est | 5h 80% (+40, out 29m) resets 3h00m | 7d 41% (-2
 cache warm (1h), cold in 42m | if cold +$0.35 | hit 91% | misses 2 (last: tools_changed)
 ```
 
-**`--transcript PATH [--state FILE]`** prices one session transcript plus its subagent transcripts at list price, each message id once, and prints JSON: the session total and its split by model, the current prompt's turn and today's total. With `--state FILE` it keeps byte offsets, totals and seen message ids in FILE so each call reads only the lines added since, and sessions that share FILE share one day total. [`hooks/budget-tracker.sh`](../../hooks/budget-tracker.sh) (the `BUDGET_SESSION_USD`, `BUDGET_DAY_USD` and `BUDGET_TURN_USD` caps) and [`hooks/session-summary.sh`](../../hooks/session-summary.sh) call it. On a synthetic session, piped through `python -m json.tool`:
+**`--transcript PATH [--state FILE]`** prices one session transcript plus its subagent transcripts at list price, each message id once, and prints JSON: the session total and its split by model, the current prompt's turn and today's total. With `--state FILE` it keeps byte offsets, totals and seen message ids in FILE so each call reads only the lines added since, and sessions that share FILE share one day total. [`hooks/budget-tracker.sh`](../../hooks/budget-tracker.sh) (the `BUDGET_SESSION_USD`, `BUDGET_DAY_USD` and `BUDGET_TURN_USD` caps) and [`hooks/session-summary.sh`](../../hooks/session-summary.sh) call it. On a synthetic session, piped through `python -I -m json.tool`:
 
 ```
-$ claude-rate --transcript .claude/projects/proj-a/S1.jsonl --state state.json | python -m json.tool
+$ claude-rate --transcript .claude/projects/proj-a/S1.jsonl --state state.json | python -I -m json.tool
 {
     "transcript": ".claude/projects/proj-a/S1.jsonl",
     "session_id": "S1",

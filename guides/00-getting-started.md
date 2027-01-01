@@ -137,13 +137,13 @@ Run [claude-rate](../tools/claude-rate/) to check your score locally and get:
 Windows PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python - .
+irm https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python -I - .
 ```
 
 macOS, Linux, Git Bash, or Windows cmd (on Windows, `python` instead of `python3`):
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python3 - .
+curl -sSL https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python3 -I - .
 ```
 
 It needs only Python 3.10+; nothing is installed. Add `--user --usage --fix` to also grade `~/.claude` and your recent usage and print the fixes, and `--usage --by session,day` (claude-rate 0.4.0 or later) to see which sessions and days the spend went to.

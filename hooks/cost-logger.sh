@@ -15,7 +15,7 @@
 # Claude Code sends the hook payload as JSON on stdin; tool_name and
 # session_id come from there (it sets no per-tool environment variables).
 INPUT="$(cat)"
-read -r TOOL SESSION_ID < <(printf '%s' "$INPUT" | python3 -c "
+read -r TOOL SESSION_ID < <(printf '%s' "$INPUT" | python3 -I -c "
 import sys, json
 try:
     data = json.load(sys.stdin)

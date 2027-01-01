@@ -2,7 +2,7 @@
 """Fail when any copy of a per-model rate disagrees with the canonical table.
 
 The rates live in seven code files, because each tool has to run on its own:
-claude-rate streams into `python -` with no install, the site bundles its own
+claude-rate streams into `python -I -` with no install, the site bundles its own
 TypeScript module, the MCP server and the VS Code extension ship separately,
 and the hook is plain shell. check-pricing-sync.py only checks that their
 "verified <date>" stamps agree; it says so in its own docstring ("check 1

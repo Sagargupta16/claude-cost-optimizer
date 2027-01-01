@@ -1,6 +1,6 @@
 # PyPI packaging for `uvx claude-rate` / `pipx install claude-rate`.
 #
-# rate.py stays one stdlib-only file so the `curl ... | python -` one-liner keeps
+# rate.py stays one stdlib-only file so the `curl ... | python -I -` one-liner keeps
 # working; the wheel ships that same file as the `claude_rate` module. Keep the
 # version in step with package.json and the --version string in rate.py: the
 # release workflow refuses to publish when the three disagree.

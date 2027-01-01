@@ -28,8 +28,8 @@ The other Python tools use stdlib only -- no install needed.
 ```bash
 # Rate the entire project's Claude/AI setup (recommended starting point)
 python claude-rate/rate.py .
-# Or with no clone and no install (PowerShell: irm https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python - .):
-curl -sSL https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python3 - .
+# Or with no clone and no install (PowerShell: irm https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python -I - .):
+curl -sSL https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python3 -I - .
 
 # Estimate tokens for a file
 python token-estimator/estimate.py path/to/file.py

@@ -35,6 +35,12 @@ Claude Opus 5.6 and Claude Sonnet 5.6 are added. Both launched on 2026-12-21 at 
 - Opus 4.8 Fast Mode was removed on 2026-11-30. Opus 4.8 itself stays Active.
 - Sonnet 4.6 left Claude Code's model list on Pro, Max and Ultra on 2026-12-17; `--model claude-sonnet-4-6` still works.
 
+### Security
+- `hooks/cost-logger.sh` and the routing hook example in `guides/10-task-routing.md` run Python in isolated mode (`-I`). If you copied either one, copy it again.
+- The no-install commands for claude-rate are now `... | python3 -I - .` and `... | python -I - .`. Without `-I`, Python imports from the current folder first, so a repo with its own `argparse.py` or `json.py` ran that file when you graded it. Use the new form, also where you saved the old one.
+- On Windows, a `git.exe`, `py.exe` or `claude-rate.bat` in the folder being graded could run instead of the installed program. `rate.py`, the npm shim, `hooks/budget-tracker.sh` and `hooks/session-summary.sh` no longer look there. If you copied either hook or `rate.py`, copy it again. `rate.py` also no longer starts a program that the graded project's own git config names (`core.fsmonitor`, or `remote.<name>.uploadpack` when an object is missing).
+- GitHub Actions in the workflows and in `tools/actions/claude-cost-audit` are pinned to commit SHAs.
+
 ## [1.20.0] - 2026-11-10
 
 Claude Fable 5.2 is added. It launched on 2026-11-09 as the most capable widely released model, and it costs less than the Fable model it replaces. Mythos 5.2 comes with it, and Fable 5.1 and Mythos 5.1 become legacy. The weekly pricing-drift job caught the launch by itself: it opened [#73](https://github.com/Sagargupta16/claude-cost-optimizer/issues/73) on 2026-11-09, and this release clears it. Every fact was read from a live Anthropic page on 2026-11-10.

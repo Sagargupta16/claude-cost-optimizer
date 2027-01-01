@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "assets" / "terminal-demo.svg"
 RATE = ROOT / "tools" / "claude-rate" / "rate.py"
 
-COMMAND = "curl -sSL .../tools/claude-rate/rate.py | python3 - ."
+COMMAND = "curl -sSL .../tools/claude-rate/rate.py | python3 -I - ."
 # Current models only, so the picture stays short enough to read on a phone.
 MODELS = ("Fable 5.2", "Opus 5.6", "Sonnet 5.6", "Haiku 5.5")
 

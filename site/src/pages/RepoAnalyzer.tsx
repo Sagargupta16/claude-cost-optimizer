@@ -17,8 +17,8 @@ const DEMO_REPO = 'Sagargupta16/claude-cost-optimizer'
 const RATE_PY = 'https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py'
 // No install: the script is streamed into Python (3.10+), nothing is written to disk.
 const LOCAL_CMDS = [
-  { label: 'macOS / Linux', cmd: `curl -sSL ${RATE_PY} | python3 - . --user --usage --fix` },
-  { label: 'Windows PowerShell', cmd: `irm ${RATE_PY} | python - . --user --usage --fix` },
+  { label: 'macOS / Linux', cmd: `curl -sSL ${RATE_PY} | python3 -I - . --user --usage --fix` },
+  { label: 'Windows PowerShell', cmd: `irm ${RATE_PY} | python -I - . --user --usage --fix` },
 ] as const
 
 const INVALID_URL_ERROR = 'Invalid repo URL. Use https://github.com/owner/repo or owner/repo'
