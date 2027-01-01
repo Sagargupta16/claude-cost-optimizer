@@ -938,6 +938,8 @@ def _git(project: Path, *args: str, stdin: str = "") -> str | None:
             errors="replace",
             timeout=20,
             check=False,
+            # A missing object would be fetched with the program that config names (uploadpack)
+            env={**os.environ, "GIT_NO_LAZY_FETCH": "1"},
         )
     except (OSError, subprocess.SubprocessError):
         return None

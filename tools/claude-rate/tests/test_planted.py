@@ -100,6 +100,37 @@ class PlantedFiles(unittest.TestCase):
         self.run_here("git", "ls-files")
         self.assertTrue(ran.exists(), "git no longer starts the watcher, so this test proves nothing")
 
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_missing_object_is_not_fetched(self) -> None:
+        ran = self.root / "ran.txt"
+        uploader = self.root / "uploader.sh"
+        uploader.write_text(f"#!/bin/sh\necho x > '{ran.as_posix()}'\nexit 1\n", encoding="utf-8", newline="\n")
+        uploader.chmod(0o755)
+        (self.root / ".gitignore").write_text("dist/\n", encoding="utf-8")
+        self.run_here("git", "init", "-q")
+        self.run_here("git", "add", ".gitignore")
+        # With the file gone and marked skip-worktree, git reads .gitignore from its object.
+        self.run_here("git", "update-index", "--skip-worktree", ".gitignore")
+        blob = self.run_here("git", "rev-parse", ":.gitignore").stdout.strip()
+        (self.root / ".gitignore").unlink()
+        (self.root / ".git" / "objects" / blob[:2] / blob[2:]).rename(self.root / "blob")
+        for key, value in (
+            ("core.repositoryformatversion", "1"),
+            ("extensions.partialClone", "origin"),
+            ("remote.origin.promisor", "true"),
+            ("remote.origin.url", self.root.as_posix()),
+            ("remote.origin.uploadpack", uploader.as_posix()),
+        ):
+            self.run_here("git", "config", key, value)
+        code = (
+            "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); import rate; "
+            "rate._git(Path('.'), 'check-ignore', 'dist')"
+        )
+        self.run_here(sys.executable, "-I", "-c", code, str(RATE.parent))
+        self.assertFalse(ran.exists())
+        self.run_here("git", "check-ignore", "dist")
+        self.assertTrue(ran.exists(), "git no longer fetches here, so this test proves nothing")
+
     @unittest.skipUnless(os.name == "nt" and shutil.which("node"), "needs Windows and node")
     def test_npm_shim_skips_a_planted_python(self) -> None:
         self.plant("py.exe", "python3.exe", "python.exe")

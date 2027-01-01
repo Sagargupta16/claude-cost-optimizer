@@ -38,7 +38,7 @@ Claude Opus 5.6 and Claude Sonnet 5.6 are added. Both launched on 2026-12-21 at 
 ### Security
 - `hooks/cost-logger.sh` and the routing hook example in `guides/10-task-routing.md` run Python in isolated mode (`-I`). If you copied either one, copy it again.
 - The no-install commands for claude-rate are now `... | python3 -I - .` and `... | python -I - .`. Without `-I`, Python imports from the current folder first, so a repo with its own `argparse.py` or `json.py` ran that file when you graded it. Use the new form, also where you saved the old one.
-- On Windows, a `git.exe`, `py.exe` or `claude-rate.bat` in the folder being graded could run instead of the installed program. `rate.py`, the npm shim, `hooks/budget-tracker.sh` and `hooks/session-summary.sh` no longer look there. If you copied either hook or `rate.py`, copy it again. `rate.py` also no longer starts a program that the graded project's own git config names (`core.fsmonitor`).
+- On Windows, a `git.exe`, `py.exe` or `claude-rate.bat` in the folder being graded could run instead of the installed program. `rate.py`, the npm shim, `hooks/budget-tracker.sh` and `hooks/session-summary.sh` no longer look there. If you copied either hook or `rate.py`, copy it again. `rate.py` also no longer starts a program that the graded project's own git config names (`core.fsmonitor`, or `remote.<name>.uploadpack` when an object is missing).
 - GitHub Actions in the workflows and in `tools/actions/claude-cost-audit` are pinned to commit SHAs.
 
 ## [1.20.0] - 2026-11-10
