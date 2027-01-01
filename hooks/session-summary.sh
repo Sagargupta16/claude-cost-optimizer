@@ -94,8 +94,11 @@ def price(payload, directory, hook_dir):
         import shutil
         import subprocess
 
+        # Windows looks in the current folder, here the project, before PATH; this turns that off.
+        os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
         binary = shutil.which("claude-rate")
-        if not binary:
+        # Python 3.10 and 3.11 look there anyway and return a relative path.
+        if not binary or (os.name == "nt" and not os.path.isabs(binary)):
             return None
         done = subprocess.run([binary, "--transcript", transcript, "--state", str(directory / "spend-state.json")],
                               capture_output=True, text=True, timeout=20)

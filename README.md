@@ -28,13 +28,13 @@ Type `/cost-mode` in a session: Claude answers shorter from then on, and says so
 **Or look first, and install nothing.** One command grades your setup, prices your last 30 days of usage and prints the fixes. It needs Python 3.10 or later; once downloaded, the script reads only local files.
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python3 - . --user --usage --fix
+curl -sSL https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python3 -I - . --user --usage --fix
 ```
 
 Windows PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python - . --user --usage --fix
+irm https://raw.githubusercontent.com/Sagargupta16/claude-cost-optimizer/main/tools/claude-rate/rate.py | python -I - . --user --usage --fix
 ```
 
 | See what I pay for | Pay less now | Learn why |
@@ -528,7 +528,7 @@ Batch is 50% off input and output and stacks with caching. A prompt under the mi
 
 The spec behind the picture is [`docs/diagrams/toolkit.yaml`](docs/diagrams/toolkit.yaml), rendered with [orrery](https://github.com/Sagargupta16/orrery).
 
-One pricing reference feeds every surface: the skill, the web tools, the CLI graders, the MCP server and the VS Code extension. Each carries its own copy of the rates, because each has to run on its own (claude-rate streams into `python -` with no install). CI fails a pull request when any rate value in the six code copies disagrees with `rate.py`, when a file's verified-date stamp disagrees with the canonical one, or when a file still calls a passed retirement date upcoming. Each implementation of the cost math has a test suite pinned to the [worked example](#before-vs-after) above. Once a week, and on demand, the [pricing-drift workflow](.github/workflows/pricing-drift.yml) runs `scripts/check-live-pricing.py` against Anthropic's live pricing page and opens or updates one "Live pricing drift" issue when the page and `rate.py` differ.
+One pricing reference feeds every surface: the skill, the web tools, the CLI graders, the MCP server and the VS Code extension. Each carries its own copy of the rates, because each has to run on its own (claude-rate streams into `python -I -` with no install). CI fails a pull request when any rate value in the six code copies disagrees with `rate.py`, when a file's verified-date stamp disagrees with the canonical one, or when a file still calls a passed retirement date upcoming. Each implementation of the cost math has a test suite pinned to the [worked example](#before-vs-after) above. Once a week, and on demand, the [pricing-drift workflow](.github/workflows/pricing-drift.yml) runs `scripts/check-live-pricing.py` against Anthropic's live pricing page and opens or updates one "Live pricing drift" issue when the page and `rate.py` differ.
 
 <details>
 <summary><b>How it is built and shipped</b></summary>
@@ -549,7 +549,7 @@ The spec behind the picture is [`docs/diagrams/build.yaml`](docs/diagrams/build.
 | Decision | Why |
 |----------|-----|
 | **Web tools run entirely in the browser** | The Repo Analyzer calls the GitHub REST API directly, so there is no server to host and no token to store; repo data comes from `api.github.com` and the grade badge from `img.shields.io`. The cost is GitHub's unauthenticated rate limit. |
-| **claude-rate is one stdlib Python file** | It streams into `python -` from `curl` or `irm` with no install step, and it can read what the web tool cannot: `settings.local.json`, lock files on disk, and your local Claude Code transcripts for real cache hit rate and spend. |
+| **claude-rate is one stdlib Python file** | It streams into `python -I -` from `curl` or `irm` with no install step, and it can read what the web tool cannot: `settings.local.json`, lock files on disk, and your local Claude Code transcripts for real cache hit rate and spend. |
 | **Session math is cache-aware** | Every estimator bills a turn the way Claude Code caches a conversation: turn 1 writes the whole prompt, every later turn reads the previous request and writes only the new exchange. The old flat-hit-rate model overstated a 30-turn Opus 5.5 session about 4.6x (see [CHANGELOG 1.16.0](CHANGELOG.md#1160---2026-10-11)). |
 | **Every saving needs a source or a formula** | The repo's product is being a trustworthy pricing reference, so a claim without a link or a computed formula is treated as a bug, and `check-pricing-sync.py` turns the drift failures that shipped before into CI errors. |
 | **Each tool route gets a real `index.html`** | GitHub Pages would otherwise answer `/calculator` with HTTP 404 behind the SPA fallback; `site/scripts/spa-404.mjs` writes one per route with its own canonical URL so search engines index each tool. |

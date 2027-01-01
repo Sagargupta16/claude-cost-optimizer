@@ -43,6 +43,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+if os.name == "nt":
+    # Windows looks for a bare program name (git) in the current folder before PATH, and
+    # that folder can be a repo someone else wrote. This turns it off for this process.
+    os.environ["NoDefaultCurrentDirectoryInExePath"] = "1"
+
 # -- Pricing data (mirrors site/src/utils/pricing.ts) ------------------------
 
 # Models priced as of 2026-12-22. Prices are USD per 1M tokens.
@@ -924,7 +929,8 @@ def _git(project: Path, *args: str, stdin: str = "") -> str | None:
 
     try:
         run = subprocess.run(
-            ["git", "-C", str(project), *args],
+            # core.fsmonitor can name a program, and the project's own .git/config may come with it
+            ["git", "-c", "core.fsmonitor=false", "-C", str(project), *args],
             input=stdin,
             capture_output=True,
             text=True,

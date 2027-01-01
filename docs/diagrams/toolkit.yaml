@@ -41,7 +41,7 @@ nodes:
 
   # What you get back
   lean: { icon: tabler:filter, label: Leaner context, note: "trimmed build output, handoff notes", rank: last, evidence: ["hooks/output_trim.py#updatedToolOutput", "hooks/handoff-loader.sh:85#additionalContext"] }
-  nudges: { icon: tabler:message-chatbot, label: In-session nudges, note: "model hints, budget and cache warnings", rank: last, evidence: ["hooks/budget-tracker.sh:347#systemMessage", "tools/claude-rate/rate.py#def cache_guard"] }
+  nudges: { icon: tabler:message-chatbot, label: In-session nudges, note: "model hints, budget and cache warnings", rank: last, evidence: ["hooks/budget-tracker.sh:350#systemMessage", "tools/claude-rate/rate.py#def cache_guard"] }
   grade: { icon: tabler:award, label: Grade and badge, note: "A+ to F, fixes, shields.io URL", evidence: "tools/claude-rate/rate.py#def badge_url" }
   estimate: { icon: tabler:coins, label: Cost estimate, note: "file, session, month", evidence: "tools/mcp-cost-server/src/index.ts:360#session_estimate" }
 
